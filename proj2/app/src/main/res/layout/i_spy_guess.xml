@@ -72,7 +72,7 @@
         <EditText
             android:id="@+id/edit_guess"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="50dp"
             android:layout_weight="1"
             android:hint="Enter guess..."
             android:textColor="@color/white"
