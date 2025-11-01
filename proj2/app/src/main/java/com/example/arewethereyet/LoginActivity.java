@@ -13,6 +13,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -25,7 +26,7 @@ public class LoginActivity extends AppCompatActivity {
     Button loginButton;
     TextView loginTextView, usernameTextView, emailTextView, passwordTextView;
 
-    FirebaseAuth mAuth;
+//    FirebaseAuth mAuth;
 
 
     @Override
@@ -40,7 +41,8 @@ public class LoginActivity extends AppCompatActivity {
             return insets;
         });
 
-        mAuth = FirebaseAuth.getInstance();
+//        FirebaseApp.initializeApp(this);
+//        mAuth = FirebaseAuth.getInstance();
 
         //find views
         usernameEditText = findViewById(R.id.usernameEditText);
