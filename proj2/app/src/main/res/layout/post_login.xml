@@ -10,7 +10,7 @@
         android:id="@+id/greetingText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Hi, <name>"
+        android:text="Hi, name"
         android:textSize="30sp"
         android:textStyle="bold"
         android:textColor="@android:color/white"
