@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0D3B1C"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+
+        <TextView
+            android:id="@+id/gameTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="License Plate Game"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:textColor="#D59780"
+            android:layout_marginBottom="24dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Choose a state:"
+            android:textSize="20sp"
+            android:textColor="@android:color/white"
+            android:layout_marginBottom="16dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#795548"
+            android:padding="12dp"
+            android:layout_marginBottom="24dp">
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Alabama" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Alaska" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Arizona" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Arkansas" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="California" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Colorado" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Connecticut" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Delaware" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Florida" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Georgia" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Hawaii" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Idaho" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Illinois" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Indiana" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Iowa" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kansas" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kentucky" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Louisiana" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Maine" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Maryland" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Massachusetts" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Michigan" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Minnesota" android:textColor="@android:color/white" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="..." android:textColor="@android:color/white" android:gravity="center" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Non-state" android:textColor="@android:color/white" />
+
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/plateInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Enter license plate"
+            android:inputType="textCapCharacters"
+            android:textColor="@android:color/white"
+            android:textColorHint="#BDBDBD"
+            android:backgroundTint="#795548"
+            android:layout_marginBottom="24dp" />
+
+        <Button
+            android:id="@+id/submitPlateButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Submit"
+            android:textSize="20sp"
+            android:textColor="@android:color/white"
+            android:backgroundTint="#795548"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp" />
+
+    </LinearLayout>
+</ScrollView>
