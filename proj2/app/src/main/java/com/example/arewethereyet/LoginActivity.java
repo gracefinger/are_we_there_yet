@@ -2,6 +2,7 @@ package com.example.arewethereyet;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -16,16 +17,16 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class LoginActivity extends AppCompatActivity {
 
-
     //ui elements
-    EditText usernameEditText, emailEditText, passwordEditText;
-    Button loginButton;
-    TextView loginTextView, usernameTextView, emailTextView, passwordTextView;
+    private EditText emailEditText, passwordEditText;
+    private Button loginButton;
+    private FirebaseAuth mAuth;
+    private FirebaseFirestore db;
 
-//    FirebaseAuth mAuth;
 
 
     @Override
@@ -40,36 +41,55 @@ public class LoginActivity extends AppCompatActivity {
             return insets;
         });
 
-//        FirebaseApp.initializeApp(this);
-//        mAuth = FirebaseAuth.getInstance();
+        mAuth = FirebaseAuth.getInstance();
+        db = FirebaseFirestore.getInstance();
 
         //find views
-        usernameEditText = findViewById(R.id.usernameEditText);
         emailEditText = findViewById(R.id.emailEditText);
         passwordEditText = findViewById(R.id.passwordEditText);
         loginButton = findViewById(R.id.loginButton);
 
         loginButton.setOnClickListener(v -> {
-            String username = usernameEditText.getText().toString().trim();
             String email = emailEditText.getText().toString().trim();
             String password = passwordEditText.getText().toString().trim();
 
-            if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
+            if (email.isEmpty() || password.isEmpty()) {
                 Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, "Welcome, " + username + "!", Toast.LENGTH_SHORT).show();
-
-//                Intent intent = new Intent(LoginActivity.this, HomeActivity.class); //HomeActivity not made yet
-//                intent.putExtra("username", username);
-//                intent.putExtra("email", email);
-//                intent.putExtra("password", password);
-//                startActivity(intent);
-
             }
+
+            mAuth.signInWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            FirebaseUser user = mAuth.getCurrentUser();
+                            if (user != null) {
+                                db.collection("users").document(user.getUid())
+                                        .get()
+                                        .addOnSuccessListener(documentSnapshot -> {
+                                            String username = documentSnapshot.getString("username");
+                                            if (username == null) username = "User";
+
+                                            Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
+                                            intent.putExtra("username", username);
+                                            startActivity(intent);
+                                            finish();
+                                        })
+                                        .addOnFailureListener(e ->
+                                                Toast.makeText(LoginActivity.this,
+                                                        "Failed to fetch user info: " + e.getMessage(),
+                                                        Toast.LENGTH_SHORT).show()
+                                        );
+                            }
+                        } else {
+                            Toast.makeText(LoginActivity.this,
+                                    "Login failed. Please check your email and password.",
+                                    Toast.LENGTH_SHORT).show();
+
+                            if (task.getException() != null) {
+                                Log.e("LoginActivity", "Login failed", task.getException());
+                            }
+                        }
+                    });
         });
-
     } //end of onCreate
-
-
 
 }
