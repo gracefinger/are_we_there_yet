@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">AreWeThereYet</string>
+    <string-array name="colors">
+        <item>red</item>
+        <item>orange</item>
+        <item>yellow</item>
+        <item>green</item>
+        <item>blue</item>
+        <item>purple</item>
+        <item>black</item>
+        <item>white</item>
+        <item>gray</item>
+    </string-array>
+
 </resources>
