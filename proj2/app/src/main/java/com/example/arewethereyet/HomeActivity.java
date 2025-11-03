@@ -1,20 +1,26 @@
 package com.example.arewethereyet;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+
+import com.google.android.material.navigation.NavigationView;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class HomeActivity extends AppCompatActivity {
 
     private TextView helloTextView;
     private Button joinButton, createButton, leaderboardButton;
-
+    private ImageButton menuButton;
+    private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,6 +31,10 @@ public class HomeActivity extends AppCompatActivity {
         joinButton = findViewById(R.id.joinButton);
         createButton = findViewById(R.id.createButton);
         leaderboardButton = findViewById(R.id.leaderboardButton);
+
+        menuButton = findViewById(R.id.menuButton);
+        drawerLayout = findViewById(R.id.drawer_layout);
+        navigationView = findViewById(R.id.nav_view);
 
         String username = getIntent().getStringExtra("username");
         helloTextView.setText("Hello, " + username + "!");
@@ -41,7 +51,23 @@ public class HomeActivity extends AppCompatActivity {
             // TODO: open LeaderboardActivity
         });
 
+        menuButton.setOnClickListener(v -> {
+            drawerLayout.openDrawer(GravityCompat.START);
+        });
+
+        navigationView.setNavigationItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_profile) {
+                Toast.makeText(this, "Profile clicked", Toast.LENGTH_SHORT).show();
+            } else if (id == R.id.nav_logout) {
+                FirebaseAuth.getInstance().signOut();
+                Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(HomeActivity.this, MainActivity.class);
+                startActivity(intent);
+                finish();
+            }
+            drawerLayout.closeDrawers();
+            return true;
+        });
     }
-
-
 }
