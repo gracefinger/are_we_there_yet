@@ -40,7 +40,8 @@ public class HomeActivity extends AppCompatActivity {
         helloTextView.setText("Hello, " + username + "!");
 
         joinButton.setOnClickListener(v -> {
-            // TODO: open JoinTripActivity
+            Intent intent = new Intent(HomeActivity.this, JoinTripActivity.class);
+            startActivity(intent);
         });
 
         createButton.setOnClickListener(v -> {
