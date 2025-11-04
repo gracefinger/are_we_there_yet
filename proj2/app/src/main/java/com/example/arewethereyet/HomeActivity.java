@@ -45,7 +45,8 @@ public class HomeActivity extends AppCompatActivity {
         });
 
         createButton.setOnClickListener(v -> {
-            // TODO: open CreateTripActivity
+            Intent intent = new Intent(HomeActivity.this, CreateTripActivity.class);
+            startActivity(intent);
         });
 
         leaderboardButton.setOnClickListener(v -> {

@@ -13,7 +13,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="150dp"
-        android:text="Enter Trip Code: "
+        android:text="Enter Trip Code:"
         android:textSize="30sp"
         android:gravity="center"
         android:textStyle="bold"
