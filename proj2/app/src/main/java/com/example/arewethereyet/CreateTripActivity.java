@@ -55,7 +55,7 @@ public class CreateTripActivity extends AppCompatActivity {
         for (int i = 0; i < 6; i++) {
             code.append(chars.charAt(random.nextInt(chars.length())));
         }
-        return code.toString();
+        return "Trip Code: " + code.toString();
     }
 
     private void createTrip(String tripCode) {
