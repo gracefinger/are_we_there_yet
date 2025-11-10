@@ -18,26 +18,33 @@ public class AlphabetGame extends AppCompatActivity {
     private EditText wordInput;
     private Button submitButton;
 
+    // These are already in your XML
+    private TextView currentGuessText;
+    private TextView lengthText;
+
     private char currentLetter;
     private String longestWord = "";
-
-    // MULTOPLE PLAYERS
-    private String longestPlayer = "Player";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        setContentView(R.layout.alphabet_game);
+        setContentView(R.layout.alphabet_game); // make sure this matches your XML filename
 
         // Link UI elements
         currentLetterText = findViewById(R.id.currentLetterText);
         wordInput = findViewById(R.id.wordInput);
         submitButton = findViewById(R.id.submitButton);
+        currentGuessText = findViewById(R.id.currentGuessText);
+        lengthText = findViewById(R.id.lengthText);
 
         // Pick a random letter at the start
         currentLetter = generateRandomLetter();
         currentLetterText.setText(String.valueOf(currentLetter));
+
+        // Initialize displays
+        updateLongestWordDisplay();
+        updateLengthDisplay(0);
 
         // Set up button listener
         submitButton.setOnClickListener(this::onSubmitClick);
@@ -64,10 +71,14 @@ public class AlphabetGame extends AppCompatActivity {
             return;
         }
 
-        // Check if this word is the longest
+        // Update length display for this guess
+        updateLengthDisplay(enteredWord.length());
+
+        // Check if this word is the new longest
         if (enteredWord.length() > longestWord.length()) {
             longestWord = enteredWord;
             Toast.makeText(this, "New longest word: " + longestWord, Toast.LENGTH_SHORT).show();
+            updateLongestWordDisplay();
         } else {
             Toast.makeText(this, "Word accepted!", Toast.LENGTH_SHORT).show();
         }
@@ -76,11 +87,27 @@ public class AlphabetGame extends AppCompatActivity {
         wordInput.setText("");
     }
 
+    /** Updates the "Current guess" text (used for longest word display) */
+    private void updateLongestWordDisplay() {
+        if (longestWord.isEmpty()) {
+            currentGuessText.setText("(none)");
+        } else {
+            currentGuessText.setText(longestWord);
+        }
+    }
+
+    /** Updates the displayed word length */
+    private void updateLengthDisplay(int length) {
+        lengthText.setText(String.valueOf(length));
+    }
+
     /** Optional: start a new round with a new random letter */
     public void newRound(View view) {
         currentLetter = generateRandomLetter();
         currentLetterText.setText(String.valueOf(currentLetter));
         longestWord = "";
+        updateLongestWordDisplay();
+        updateLengthDisplay(0);
         Toast.makeText(this, "New round! Letter: " + currentLetter, Toast.LENGTH_SHORT).show();
     }
 }
