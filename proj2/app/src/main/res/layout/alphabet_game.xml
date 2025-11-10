@@ -14,6 +14,7 @@
         android:textSize="22sp"
         android:textStyle="bold"
         android:textColor="#D59780"
+        android:layout_marginTop="25dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -63,7 +64,6 @@
         android:layout_marginTop="12dp"
         android:layout_marginBottom="16dp" />
 
-    <!-- Current Guess Display -->
     <TextView
         android:id="@+id/currentGuessLabel"
         android:layout_width="wrap_content"
@@ -89,7 +89,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginBottom="8dp" />
 
-    <!-- Length of Current Guess -->
     <TextView
         android:id="@+id/lengthLabel"
         android:layout_width="wrap_content"
@@ -113,6 +112,21 @@
         app:layout_constraintStart_toStartOf="@id/lengthLabel"
         android:layout_marginBottom="24dp" />
 
+    <ProgressBar
+        android:id="@+id/roundProgressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:progress="100"
+        android:max="100"
+        android:progressTint="#D59780"
+        android:backgroundTint="#333333"
+        app:layout_constraintTop_toBottomOf="@id/lengthText"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="16dp" />
+
     <Button
         android:id="@+id/submitButton"
         android:layout_width="0dp"
@@ -123,7 +137,7 @@
         android:backgroundTint="#795548"
         android:paddingVertical="14dp"
         android:layout_marginHorizontal="24dp"
-        app:layout_constraintTop_toBottomOf="@id/lengthText"
+        app:layout_constraintTop_toBottomOf="@id/roundProgressBar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
