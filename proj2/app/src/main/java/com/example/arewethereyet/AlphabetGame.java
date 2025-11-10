@@ -74,8 +74,6 @@ public class AlphabetGame extends AppCompatActivity {
             return;
         }
 
-        updateLengthDisplay(enteredWord.length());
-
         if (enteredWord.length() > longestWord.length()) {
             longestWord = enteredWord;
             Toast.makeText(this, "New longest word: " + longestWord, Toast.LENGTH_SHORT).show();
@@ -84,11 +82,14 @@ public class AlphabetGame extends AppCompatActivity {
             Toast.makeText(this, "Word accepted!", Toast.LENGTH_SHORT).show();
         }
 
+
+        updateLengthDisplay(longestWord.length());
+
         wordInput.setText("");
     }
 
     private void updateLongestWordDisplay() {
-        currentGuessText.setText(longestWord.isEmpty() ? "(none)" : longestWord);
+        currentGuessText.setText(longestWord.isEmpty() ? "---" : longestWord);
     }
 
     private void updateLengthDisplay(int length) {
