@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "693593514825",
+    "project_id": "are-we-there-yet-c1b0d",
+    "storage_bucket": "are-we-there-yet-c1b0d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:693593514825:android:f34ae4a648f9f5008eb098",
+        "android_client_info": {
+          "package_name": "com.example.arewethereyet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmeQcaa-s2sBmLvtKnBkLzLwQdHpAGGzk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

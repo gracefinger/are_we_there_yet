@@ -3,6 +3,7 @@ package com.example.arewethereyet;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
@@ -14,15 +15,30 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FieldValue;
+
+
 public class LicensePlateGame extends AppCompatActivity {
 
     private int score = 0;
+    protected FirebaseFirestore db;
+    private FirebaseUser currentUser;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.license_game);
+
+        db = FirebaseFirestore.getInstance();
+
 
     }
 
@@ -31,9 +47,8 @@ public class LicensePlateGame extends AppCompatActivity {
         String state = clickedButton.getText().toString();
         if(clickedButton.getVisibility() == View.VISIBLE) {
             clickedButton.setVisibility(View.INVISIBLE);
-            long currentTimeMillis = System.currentTimeMillis();
-            registerClick(state, currentTimeMillis);
-            score += getScoreValue(state, currentTimeMillis) * scoreMultiplier(state);
+            registerClick(state);
+            score += getScoreValue(state) * scoreMultiplier(state);
             Toast.makeText(this, "New score: " + score, Toast.LENGTH_LONG).show();
         }
     }
@@ -43,10 +58,9 @@ public class LicensePlateGame extends AppCompatActivity {
      * Based on how many entries with a lower timestamp the
      * database has for that state, it will return a score value.
      * @param state The state name that was clicked
-     * @param timestamp The timestamp that it was clicked
      * @return weighted score
      */
-    public int getScoreValue(String state, long timestamp) {
+    public int getScoreValue(String state) {
         // TODO
         return 3;
     }
@@ -55,10 +69,16 @@ public class LicensePlateGame extends AppCompatActivity {
      * Will update firebase database with an entry for the clicked state,
      * and the timestamp associated with that click
      * @param state Name of state clicked
-     * @param timestamp Timestamp that it was clicked
      */
-    public void registerClick(String state, long timestamp) {
-        // TODO
+    public void registerClick(String state) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("state", state);
+        data.put("timestamp", FieldValue.serverTimestamp());
+
+        db.collection("state_clicks")
+                .add(data)
+                .addOnSuccessListener(documentReference -> Log.d("Firestore", "State click registered"))
+                .addOnFailureListener(e -> Log.w("Firestore", "Error registering state click", e));
     }
 
     /**
