@@ -4,6 +4,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -16,7 +18,6 @@ import java.util.Map;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.firebase.Timestamp;
-import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QuerySnapshot;
 
@@ -26,12 +27,32 @@ public class LicensePlateGame extends AppCompatActivity {
     private int score = 0;
     protected FirebaseFirestore db;
 
+    private HashMap<String, Integer> scoreMultipliers;
+
+    private final String[] statesAlphabetically = {"Alabama", "Alaska", "Arizona", "Arkansas", "California",
+    "Colorado", "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana",
+            "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan",
+    "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
+    "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania",
+    "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia",
+    "Washington", "West Virginia", "Wisconsin", "Wyoming"};
+
+    private final int[] defaultMultipliers = {2, 5, 3, 2, 4,
+            2, 4, 4, 4, 3, 5, 3, 1, 2,
+            1, 1, 2, 2, 4, 4, 4, 2,
+            1, 2, 1, 2, 1, 3, 4, 4,
+            3, 4, 3, 2, 2, 2, 4, 3,
+            4, 3, 1, 2, 2, 3, 4, 3,
+            4, 3, 1, 2};
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.license_game);
+
+        setScoreMultipliers();
 
         db = FirebaseFirestore.getInstance();
 
@@ -50,14 +71,26 @@ public class LicensePlateGame extends AppCompatActivity {
         }
     }
 
+    public void onOtherClick(View view) {
+        EditText otherPlate = findViewById(R.id.enter_plate);
+        String plate = otherPlate.getText().toString();
+        TextView plateView = findViewById(R.id.plate_view);
+        String newText = plateView.getText().toString() + plate + ", ";
+        plateView.setText(newText);
+        Timestamp timestamp = Timestamp.now();
+        registerClick(plate, timestamp);
+        updateScore(plate, timestamp);
+    }
+
     /**
      * Queries firebase to find entries for clicked state.
      * Based on how many entries with a lower timestamp the
      * database has for that state, it will return a score value.
-     * @param state The state name that was clicked
+     *
+     * @param state     The state name that was clicked
      * @param timestamp
      */
-    public int updateScore(String state, Timestamp timestamp) {
+    public void updateScore(String state, Timestamp timestamp) {
         db.collection("state_clicks")
                 .whereEqualTo("state", state)
                 .whereLessThan("timestamp", timestamp)
@@ -66,18 +99,25 @@ public class LicensePlateGame extends AppCompatActivity {
                     @Override
                     public void onSuccess(QuerySnapshot queryDocumentSnapshots) {
                         int size = queryDocumentSnapshots.size();
+                        int multiplier;
+                        try {
+                            multiplier = scoreMultiplier(state);
+                        } catch(NullPointerException e) {
+                            multiplier = 0;
+                            Log.w("Score Multiplier", "Null Pointer", e.fillInStackTrace());
+                        }
                         switch(size) {
                             case 0:
-                                score += 4 * scoreMultiplier(state);
+                                score += 4 * multiplier;
                                 break;
                             case 1:
-                                score += 3 * scoreMultiplier(state);
+                                score += 3 * multiplier;
                                 break;
                             case 2:
-                                score += 2 * scoreMultiplier(state);
+                                score += 2 * multiplier;
                                 break;
                             default:
-                                score += scoreMultiplier(state);
+                                score += multiplier;
                                 break;
                         }
                         Toast.makeText(LicensePlateGame.this, "New score: " + score, Toast.LENGTH_LONG).show();
@@ -91,14 +131,13 @@ public class LicensePlateGame extends AppCompatActivity {
                     }
                 });
 
-        return 3;
     }
 
     /**
      * Will update firebase database with an entry for the clicked state,
      * and the timestamp associated with that click
      * @param state Name of state clicked
-     * @param timestamp
+     * @param timestamp Time clicked
      */
     public void registerClick(String state, Timestamp timestamp) {
         Map<String, Object> data = new HashMap<>();
@@ -118,6 +157,20 @@ public class LicensePlateGame extends AppCompatActivity {
      * @return int score multiplier
      */
     public int scoreMultiplier(String state) {
-        return 1;
+        return scoreMultipliers.getOrDefault(state, 6);
+
+    }
+
+    /**
+     * Sets the score multipliers for each state
+     */
+    public void setScoreMultipliers() {
+        scoreMultipliers = new HashMap<String, Integer>();
+        for(int i = 0; i < 50; i++) {
+//            If integrating Google maps, this function will iterate through the alphabetical
+//     * list of states, calculate how far they are from the current location, and set the
+//     * multipliers based on that. Currently, it just sets the default score multipliers
+            scoreMultipliers.put(statesAlphabetically[i], defaultMultipliers[i]);
+        }
     }
 }

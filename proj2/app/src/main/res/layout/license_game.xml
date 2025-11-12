@@ -616,16 +616,43 @@
                 android:text="Wyoming"
                 android:onClick="onStateClick"/>
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/plate_view"
+                android:textColor="@color/white"
+                android:textSize="20dp"
+                android:text=""/>
+
+
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
             <EditText
                 android:id="@+id/enter_plate"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="25dp"
+                android:paddingRight="5dp"
+                android:textSize="20dp"
                 android:textColor="@color/white"
                 android:textColorHint="@color/white"
                 android:fontFamily="serif"
                 android:hint="Enter Other Liscense Plate"/>
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/plate_submit"
+                android:text="Submit"
+                android:fontFamily="serif"
+                android:textColor="@color/black"
+                android:backgroundTint="@color/btn_unenabled"
+                android:onClick="onOtherClick"/>
+
+            </LinearLayout>
 
         </LinearLayout>
 
