@@ -1,5 +1,6 @@
 package com.example.arewethereyet;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -47,6 +48,9 @@ public class JoinTripActivity extends AppCompatActivity {
             Toast.makeText(this, "Please enter a trip code", Toast.LENGTH_SHORT).show();
             return;
         }
+        Intent intent = new Intent(JoinTripActivity.this, TripMenuActivity.class);
+        intent.putExtra("tripCode", tripCode);
+        startActivity(intent);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
