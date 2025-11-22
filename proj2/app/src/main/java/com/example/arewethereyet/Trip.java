@@ -20,4 +20,8 @@ public class Trip {
     public String getLeaderId() { return leaderId; }
     public String getLeaderName() { return leaderName; }
     public boolean isActive() { return active; }
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
 }

@@ -1,5 +1,6 @@
 package com.example.arewethereyet;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -52,7 +53,11 @@ public class MyTripsActivity extends AppCompatActivity {
                         String tripCode = doc.getString("tripCode");
                         String leaderId = doc.getString("leaderId");
                         String leaderName = doc.getString("leaderName");
-                        boolean active = !doc.contains("ended") || !doc.getBoolean("ended");
+                        boolean active = true;
+                        if (doc.contains("active")) {
+                            active = doc.getBoolean("active");
+                        }
+
 
                         tripList.add(new Trip(name, tripCode, leaderId, leaderName, active));
                     }
@@ -62,4 +67,23 @@ public class MyTripsActivity extends AppCompatActivity {
                         Toast.makeText(this, "Failed to load trips: " + e.getMessage(), Toast.LENGTH_SHORT).show()
                 );
     }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == 1001 && resultCode == RESULT_OK && data != null) {
+            String tripCode = data.getStringExtra("tripCode");
+            boolean completed = data.getBooleanExtra("completed", false);
+
+            for (Trip t : tripList) {
+                if (t.getTripCode().equals(tripCode)) {
+                    t.setActive(!completed);
+                    break;
+                }
+            }
+            adapter.notifyDataSetChanged();
+        }
+    }
+
 }

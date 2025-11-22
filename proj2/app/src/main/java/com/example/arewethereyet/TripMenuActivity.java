@@ -23,7 +23,7 @@ import com.example.arewethereyet.User;
 public class TripMenuActivity extends AppCompatActivity {
 
     private TextView tripNameTextView, leaderTextView, driverTextView;
-    private Button changeDriverButton;
+    private Button changeDriverButton, markCompletedButton;
     private RecyclerView membersRecyclerView;
     private Button alphabetGameButton, licensePlateGameButton, iSpyGameButton;
     private Button viewLeaderboardButton;
@@ -59,6 +59,7 @@ public class TripMenuActivity extends AppCompatActivity {
         leaderTextView = findViewById(R.id.leaderTextView);
         driverTextView = findViewById(R.id.driverTextView);
         changeDriverButton = findViewById(R.id.changeDriverButton);
+        markCompletedButton = findViewById(R.id.markCompletedButton);
 
         membersRecyclerView = findViewById(R.id.membersRecyclerView);
 
@@ -78,6 +79,34 @@ public class TripMenuActivity extends AppCompatActivity {
 //        licensePlateGameButton.setOnClickListener(v -> openGameActivity(LicensePlateGameActivity.class));
 //        iSpyGameButton.setOnClickListener(v -> openGameActivity(ISpyGameActivity.class));
 //        viewLeaderboardButton.setOnClickListener(v -> openGameActivity(LeaderboardActivity.class));
+
+        markCompletedButton.setOnClickListener(v -> {
+            if (!currentUserId.equals(leaderId)) {
+                Toast.makeText(this, "Only the leader can complete the trip", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            db.collection("trips").document(tripCode)
+                    .update("active", false)
+                    .addOnSuccessListener(aVoid -> {
+                        Toast.makeText(this, "Trip marked as completed!", Toast.LENGTH_SHORT).show();
+                        markCompletedButton.setEnabled(false);
+                        markCompletedButton.setAlpha(0.5f);
+
+                        alphabetGameButton.setEnabled(false);
+                        licensePlateGameButton.setEnabled(false);
+                        iSpyGameButton.setEnabled(false);
+
+                        Intent result = new Intent();
+                        result.putExtra("tripCode", tripCode);
+                        result.putExtra("completed", true);
+                        setResult(RESULT_OK, result);
+                        finish();
+                    })
+                    .addOnFailureListener(e ->
+                            Toast.makeText(this, "Failed to mark trip as completed: " + e.getMessage(), Toast.LENGTH_SHORT).show()
+                    );
+        });
     }
 
     private void openGameActivity(Class<?> activityClass) {

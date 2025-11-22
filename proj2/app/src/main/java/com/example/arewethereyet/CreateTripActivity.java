@@ -78,6 +78,7 @@ public class CreateTripActivity extends AppCompatActivity {
                     tripData.put("leaderId", userId);
                     tripData.put("leaderName", username);
                     tripData.put("members", FieldValue.arrayUnion(userId));
+                    tripData.put("completed", false);
                     tripData.put("timestamp", FieldValue.serverTimestamp());
 
                     db.collection("trips").document(tripCode)

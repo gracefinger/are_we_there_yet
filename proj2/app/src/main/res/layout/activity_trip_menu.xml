@@ -43,9 +43,20 @@
             android:layout_height="wrap_content"
             android:text="Change Driver"
             android:backgroundTint="@color/black"
-            android:layout_marginBottom="16dp"/>
+            android:layout_marginBottom="1dp"/>
 
-<!--        <com.google.android.material.button.MaterialButton-->
+        <Button
+            android:id="@+id/markCompletedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mark as Completed"
+            android:textAllCaps="false"
+            android:textStyle="bold"
+            android:backgroundTint="@color/black"
+            android:textColor="@android:color/white"/>
+
+
+        <!--        <com.google.android.material.button.MaterialButton-->
 <!--            android:id="@+id/changeDriverButton"-->
 <!--            android:layout_width="wrap_content"-->
 <!--            android:layout_height="wrap_content"-->
