@@ -1,5 +1,6 @@
 package com.example.arewethereyet;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -43,7 +44,7 @@ public class CreateTripActivity extends AppCompatActivity {
         createTripButton = findViewById(R.id.createTripButton);
 
         String tripCode = generateTripCode();
-        tripCodeTextView.setText(tripCode);
+        tripCodeTextView.setText("Trip Code: " + tripCode);
 
         createTripButton.setOnClickListener(v -> createTrip(tripCode));
     }
@@ -55,7 +56,7 @@ public class CreateTripActivity extends AppCompatActivity {
         for (int i = 0; i < 6; i++) {
             code.append(chars.charAt(random.nextInt(chars.length())));
         }
-        return "Trip Code: " + code.toString();
+        return code.toString();
     }
 
     private void createTrip(String tripCode) {
@@ -95,8 +96,17 @@ public class CreateTripActivity extends AppCompatActivity {
                 });
     }
 
+//    private void openTripMenu(String tripCode, String tripName) {
+//        // TODO: start TripMenuActivity and pass tripCode/tripName
+//        Toast.makeText(this, "Open trip menu for " + tripName, Toast.LENGTH_SHORT).show();
+//    }
+
     private void openTripMenu(String tripCode, String tripName) {
-        // TODO: start TripMenuActivity and pass tripCode/tripName
-        Toast.makeText(this, "Open trip menu for " + tripName, Toast.LENGTH_SHORT).show();
+        Intent intent = new Intent(this, TripMenuActivity.class);
+        intent.putExtra("tripCode", tripCode);
+        intent.putExtra("tripName", tripName);
+        startActivity(intent);
+        finish();
     }
+
 }

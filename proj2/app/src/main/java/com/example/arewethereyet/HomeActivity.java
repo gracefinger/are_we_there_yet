@@ -17,7 +17,7 @@ import com.google.firebase.auth.FirebaseAuth;
 public class HomeActivity extends AppCompatActivity {
 
     private TextView helloTextView;
-    private Button joinButton, createButton, leaderboardButton;
+    private Button joinButton, createButton, leaderboardButton, myTripsButton;
     private ImageButton menuButton;
     private DrawerLayout drawerLayout;
     private NavigationView navigationView;
@@ -30,6 +30,7 @@ public class HomeActivity extends AppCompatActivity {
         helloTextView = findViewById(R.id.helloTextView);
         joinButton = findViewById(R.id.joinButton);
         createButton = findViewById(R.id.createButton);
+        myTripsButton = findViewById(R.id.myTripsButton);
         leaderboardButton = findViewById(R.id.leaderboardButton);
 
         menuButton = findViewById(R.id.menuButton);
@@ -48,6 +49,12 @@ public class HomeActivity extends AppCompatActivity {
             Intent intent = new Intent(HomeActivity.this, CreateTripActivity.class);
             startActivity(intent);
         });
+
+        myTripsButton.setOnClickListener(v -> {
+            Intent intent = new Intent(HomeActivity.this, MyTripsActivity.class);
+            startActivity(intent);
+        });
+
 
         leaderboardButton.setOnClickListener(v -> {
             // TODO: open LeaderboardActivity

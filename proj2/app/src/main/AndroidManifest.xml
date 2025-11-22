@@ -12,6 +12,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AreWeThereYet">
         <activity
+            android:name=".MyTripsActivity"
+            android:exported="false" />
+        <activity
             android:name=".TripMenuActivity"
             android:exported="false" />
         <activity
