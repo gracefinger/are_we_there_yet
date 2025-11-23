@@ -61,7 +61,7 @@ public class SignupActivity extends AppCompatActivity {
                             if (task.isSuccessful()) {
                                 FirebaseUser user = task.getResult().getUser();
 //                                FirebaseUser user = mAuth.getCurrentUser();
-                                
+
                                 if (user != null) {
                                     Map<String, Object> userMap = new HashMap<>();
                                     userMap.put("username", username);

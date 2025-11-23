@@ -22,7 +22,7 @@ import com.example.arewethereyet.User;
 
 public class TripMenuActivity extends AppCompatActivity {
 
-    private TextView tripNameTextView, leaderTextView, driverTextView;
+    private TextView tripNameTextView, tripCodeTextView, leaderTextView, driverTextView;
     private Button changeDriverButton, markCompletedButton;
     private RecyclerView membersRecyclerView;
     private Button alphabetGameButton, licensePlateGameButton, iSpyGameButton;
@@ -56,6 +56,7 @@ public class TripMenuActivity extends AppCompatActivity {
 
     private void initViews() {
         tripNameTextView = findViewById(R.id.tripNameTextView);
+        tripCodeTextView = findViewById(R.id.tripCodeTextView);
         leaderTextView = findViewById(R.id.leaderTextView);
         driverTextView = findViewById(R.id.driverTextView);
         changeDriverButton = findViewById(R.id.changeDriverButton);
@@ -135,6 +136,7 @@ public class TripMenuActivity extends AppCompatActivity {
                     driverId = doc.contains("driverId") ? doc.getString("driverId") : leaderId;
 
                     tripNameTextView.setText(tripName);
+                    tripCodeTextView.setText("Trip Code: " + tripCode);
                     leaderTextView.setText("Leader: " + doc.getString("leaderName"));
 
                     loadDriverName(driverId);
@@ -142,9 +144,11 @@ public class TripMenuActivity extends AppCompatActivity {
                     if (!currentUserId.equals(leaderId)) {
 //                        changeDriverButton.setEnabled(false);
 //                        changeDriverButton.setAlpha(0.4f);
-
                         changeDriverButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
                         changeDriverButton.setEnabled(false);
+
+                        markCompletedButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
+                        markCompletedButton.setEnabled(false);
 
                     }
 
