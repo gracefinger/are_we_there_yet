@@ -97,11 +97,6 @@ public class CreateTripActivity extends AppCompatActivity {
                 });
     }
 
-//    private void openTripMenu(String tripCode, String tripName) {
-//        // TODO: start TripMenuActivity and pass tripCode/tripName
-//        Toast.makeText(this, "Open trip menu for " + tripName, Toast.LENGTH_SHORT).show();
-//    }
-
     private void openTripMenu(String tripCode, String tripName) {
         Intent intent = new Intent(this, TripMenuActivity.class);
         intent.putExtra("tripCode", tripCode);

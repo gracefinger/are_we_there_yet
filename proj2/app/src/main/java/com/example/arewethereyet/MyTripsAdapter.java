@@ -33,21 +33,6 @@ public class MyTripsAdapter extends RecyclerView.Adapter<MyTripsAdapter.TripView
         return new TripViewHolder(view);
     }
 
-//    @Override
-//    public void onBindViewHolder(@NonNull TripViewHolder holder, int position) {
-//        Trip trip = tripList.get(position);
-//        holder.tripNameTextView.setText(trip.getName());
-//        holder.leaderTextView.setText("Leader: " + trip.getLeaderName());
-//        holder.statusTextView.setText(trip.isActive() ? "Active" : "Ended");
-//
-//        holder.itemView.setOnClickListener(v -> {
-//            Intent intent = new Intent(context, TripMenuActivity.class);
-//            intent.putExtra("tripCode", trip.getTripCode());
-//            intent.putExtra("tripName", trip.getName());
-//            context.startActivity(intent);
-//        });
-//    }
-
     @Override
     public void onBindViewHolder(@NonNull TripViewHolder holder, int position) {
         Trip trip = tripList.get(position);
@@ -66,23 +51,11 @@ public class MyTripsAdapter extends RecyclerView.Adapter<MyTripsAdapter.TripView
             holder.itemView.setAlpha(0.6f);
         }
 
-//        holder.itemView.setOnClickListener(v -> {
-//            if (trip.isActive()) {
-//                Intent intent = new Intent(context, TripMenuActivity.class);
-//                intent.putExtra("tripCode", trip.getTripCode());
-//                intent.putExtra("tripName", trip.getName());
-//                context.startActivity(intent);
-//            } else {
-//                Toast.makeText(context, "This trip has ended", Toast.LENGTH_SHORT).show();
-//            }
-//        });
-
         holder.itemView.setOnClickListener(v -> {
             if (trip.isActive()) {
                 Intent intent = new Intent(context, TripMenuActivity.class);
                 intent.putExtra("tripCode", trip.getTripCode());
 
-                // Launch for result using Activity context
                 if (context instanceof MyTripsActivity) {
                     ((MyTripsActivity) context).startActivityForResult(intent, 1001);
                 }
@@ -92,7 +65,6 @@ public class MyTripsAdapter extends RecyclerView.Adapter<MyTripsAdapter.TripView
         });
 
     }
-
 
     @Override
     public int getItemCount() {

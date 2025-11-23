@@ -208,7 +208,6 @@ public class TripMenuActivity extends AppCompatActivity {
                             android.util.Log.d("TripMenu", "User doc does not exist: " + uid);
                         }
 
-                        // Only update adapter when all members are fetched
                         if (tempList.size() == totalMembers) {
                             android.util.Log.d("TripMenu", "All members loaded. Sorting and updating adapter.");
                             tempList.sort((u1, u2) -> {

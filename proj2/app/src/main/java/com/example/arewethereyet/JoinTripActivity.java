@@ -78,7 +78,8 @@ public class JoinTripActivity extends AppCompatActivity {
 
     private void addUserToTrip(String tripCode, String userId) {
         db.collection("trips").document(tripCode)
-                .update("members", FieldValue.arrayUnion(userId))
+                .update("members", FieldValue.arrayUnion(userId),
+                        "tripScores." + userId, 0)
                 .addOnSuccessListener(aVoid -> {
                     db.collection("users").document(userId)
                             .update("trips", FieldValue.arrayUnion(tripCode))

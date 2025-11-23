@@ -58,7 +58,6 @@ public class MyTripsActivity extends AppCompatActivity {
                             active = doc.getBoolean("active");
                         }
 
-
                         tripList.add(new Trip(name, tripCode, leaderId, leaderName, active));
                     }
                     adapter.notifyDataSetChanged();

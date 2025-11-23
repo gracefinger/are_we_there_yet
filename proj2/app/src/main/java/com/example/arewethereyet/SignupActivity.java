@@ -21,8 +21,6 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
 import java.util.Map;
 
-
-
 public class SignupActivity extends AppCompatActivity {
 
     private EditText usernameEditText, emailEditText, passwordEditText, confirmPasswordEditText;
@@ -47,7 +45,6 @@ public class SignupActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-
         signupButton.setOnClickListener(v -> {
             String username = usernameEditText.getText().toString().trim();
             String email = emailEditText.getText().toString().trim();
@@ -64,12 +61,12 @@ public class SignupActivity extends AppCompatActivity {
                             if (task.isSuccessful()) {
                                 FirebaseUser user = task.getResult().getUser();
 //                                FirebaseUser user = mAuth.getCurrentUser();
-
-
+                                
                                 if (user != null) {
                                     Map<String, Object> userMap = new HashMap<>();
                                     userMap.put("username", username);
                                     userMap.put("email", email);
+                                    userMap.put("globalScore", 0);
 
                                     db.collection("users").document(user.getUid())
                                             .set(userMap)
