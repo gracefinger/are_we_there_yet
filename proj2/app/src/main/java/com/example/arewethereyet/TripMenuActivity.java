@@ -2,6 +2,7 @@ package com.example.arewethereyet;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -11,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 //import com.google.firebase.firestore.auth.User;
 
@@ -77,6 +79,12 @@ public class TripMenuActivity extends AppCompatActivity {
         });
 
 //        alphabetGameButton.setOnClickListener(v -> openGameActivity(AlphabetGameActivity.class));
+//          int pointsEarned = calculatePoints(); // your game logic
+//          String tripCode = getIntent().getStringExtra("tripCode");
+//          String userId = FirebaseAuth.getInstance().getUid();
+//
+//          TripMenuActivity.updateTripScore(tripCode, userId, pointsEarned);
+
 //        licensePlateGameButton.setOnClickListener(v -> openGameActivity(LicensePlateGameActivity.class));
 //        iSpyGameButton.setOnClickListener(v -> openGameActivity(ISpyGameActivity.class));
 //        viewLeaderboardButton.setOnClickListener(v -> openGameActivity(LeaderboardActivity.class));
@@ -108,6 +116,13 @@ public class TripMenuActivity extends AppCompatActivity {
                             Toast.makeText(this, "Failed to mark trip as completed: " + e.getMessage(), Toast.LENGTH_SHORT).show()
                     );
         });
+
+        viewLeaderboardButton.setOnClickListener(v -> {
+            Intent intent = new Intent(TripMenuActivity.this, LeaderboardActivity.class);
+            intent.putExtra("tripCode", tripCode);
+            startActivity(intent);
+        });
+
     }
 
     private void openGameActivity(Class<?> activityClass) {
@@ -235,4 +250,19 @@ public class TripMenuActivity extends AppCompatActivity {
                     });
         }
     }
+
+    public static void updateTripScore(String tripCode, String userId, int pointsEarned) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        db.collection("trips").document(tripCode)
+                .update("tripScores." + userId, FieldValue.increment(pointsEarned))
+                .addOnSuccessListener(aVoid ->
+                        Log.d("TripMenu", "Score updated for " + userId)
+                )
+                .addOnFailureListener(e ->
+                        Log.e("TripMenu", "Failed to update score: " + e.getMessage())
+                );
+    }
+
+
+
 }

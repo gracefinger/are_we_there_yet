@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/rankText"
+        android:layout_width="0dp"
+        android:layout_weight="0.2"
+        android:text="1"
+        android:textSize="20sp"
+        android:layout_height="25dp"/>
+
+    <TextView
+        android:id="@+id/usernameText"
+        android:layout_width="0dp"
+        android:layout_weight="0.5"
+        android:text="username"
+        android:textSize="20sp"
+        android:layout_height="25dp"/>
+
+    <TextView
+        android:id="@+id/scoreText"
+        android:layout_width="0dp"
+        android:layout_weight="0.3"
+        android:text="100"
+        android:textSize="20sp"
+        android:gravity="end"
+        android:layout_height="25dp"/>
+</LinearLayout>

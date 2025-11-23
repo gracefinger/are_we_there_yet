@@ -48,9 +48,6 @@ public class JoinTripActivity extends AppCompatActivity {
             Toast.makeText(this, "Please enter a trip code", Toast.LENGTH_SHORT).show();
             return;
         }
-        Intent intent = new Intent(JoinTripActivity.this, TripMenuActivity.class);
-        intent.putExtra("tripCode", tripCode);
-        startActivity(intent);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
@@ -61,6 +58,9 @@ public class JoinTripActivity extends AppCompatActivity {
         checkTripExists(tripCode, exists -> {
             if (exists) {
                 addUserToTrip(tripCode, user.getUid());
+                Intent intent = new Intent(JoinTripActivity.this, TripMenuActivity.class);
+                intent.putExtra("tripCode", tripCode);
+                startActivity(intent);
             } else {
                 Toast.makeText(this, "Invalid trip code", Toast.LENGTH_SHORT).show();
             }

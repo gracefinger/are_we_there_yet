@@ -81,6 +81,10 @@ public class CreateTripActivity extends AppCompatActivity {
                     tripData.put("completed", false);
                     tripData.put("timestamp", FieldValue.serverTimestamp());
 
+                    Map<String, Long> tripScores = new HashMap<>();
+                    tripScores.put(userId, 0L);
+                    tripData.put("tripScores", tripScores);
+
                     db.collection("trips").document(tripCode)
                             .set(tripData)
                             .addOnSuccessListener(aVoid -> {
