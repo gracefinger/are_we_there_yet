@@ -55,9 +55,9 @@ public class HomeActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-
         leaderboardButton.setOnClickListener(v -> {
-            // TODO: open LeaderboardActivity
+            Intent intent = new Intent(HomeActivity.this, GlobalLeaderboardActivity.class);
+            startActivity(intent);
         });
 
         menuButton.setOnClickListener(v -> {

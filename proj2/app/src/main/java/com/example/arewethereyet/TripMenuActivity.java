@@ -14,13 +14,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
-//import com.google.firebase.firestore.auth.User;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import com.example.arewethereyet.User;
-
 
 public class TripMenuActivity extends AppCompatActivity {
 
@@ -39,6 +35,11 @@ public class TripMenuActivity extends AppCompatActivity {
     private List<User> memberList;
     private MembersAdapter membersAdapter;
 
+    // Request codes for each game
+    private static final int REQUEST_ALPHABET = 1001;
+    private static final int REQUEST_LICENSE_PLATE = 1002;
+    private static final int REQUEST_ISPY = 1003;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -46,13 +47,11 @@ public class TripMenuActivity extends AppCompatActivity {
 
         db = FirebaseFirestore.getInstance();
         currentUserId = FirebaseAuth.getInstance().getUid();
-
         tripCode = getIntent().getStringExtra("tripCode");
 
         initViews();
         initMembersRecycler();
         setupClickListeners();
-
         loadTripInfo();
     }
 
@@ -74,20 +73,12 @@ public class TripMenuActivity extends AppCompatActivity {
 
     private void setupClickListeners() {
         changeDriverButton.setOnClickListener(v -> {
-            // TODO: Implement ChangeDriverActivity
             Toast.makeText(this, "Change driver clicked", Toast.LENGTH_SHORT).show();
         });
 
-//        alphabetGameButton.setOnClickListener(v -> openGameActivity(AlphabetGameActivity.class));
-//          int pointsEarned = calculatePoints(); // your game logic
-//          String tripCode = getIntent().getStringExtra("tripCode");
-//          String userId = FirebaseAuth.getInstance().getUid();
-//
-//          TripMenuActivity.updateTripScore(tripCode, userId, pointsEarned);
-
-//        licensePlateGameButton.setOnClickListener(v -> openGameActivity(LicensePlateGameActivity.class));
-//        iSpyGameButton.setOnClickListener(v -> openGameActivity(ISpyGameActivity.class));
-//        viewLeaderboardButton.setOnClickListener(v -> openGameActivity(LeaderboardActivity.class));
+//        alphabetGameButton.setOnClickListener(v -> startGame(AlphabetGameActivity.class, REQUEST_ALPHABET));
+//        licensePlateGameButton.setOnClickListener(v -> startGame(LicensePlateGameActivity.class, REQUEST_LICENSE_PLATE));
+//        iSpyGameButton.setOnClickListener(v -> startGame(ISpyGameActivity.class, REQUEST_ISPY));
 
         markCompletedButton.setOnClickListener(v -> {
             if (!currentUserId.equals(leaderId)) {
@@ -122,13 +113,27 @@ public class TripMenuActivity extends AppCompatActivity {
             intent.putExtra("tripCode", tripCode);
             startActivity(intent);
         });
-
     }
 
-    private void openGameActivity(Class<?> activityClass) {
+    private void startGame(Class<?> activityClass, int requestCode) {
         Intent intent = new Intent(this, activityClass);
         intent.putExtra("tripCode", tripCode);
-        startActivity(intent);
+        startActivityForResult(intent, requestCode);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (resultCode == RESULT_OK && data != null) {
+            int pointsEarned = data.getIntExtra("pointsEarned", 0);
+            String userId = FirebaseAuth.getInstance().getUid();
+
+            if (pointsEarned > 0) {
+                addPoints(tripCode, userId, pointsEarned);
+                Toast.makeText(this, "You earned " + pointsEarned + " points!", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     private void initMembersRecycler() {
@@ -157,14 +162,11 @@ public class TripMenuActivity extends AppCompatActivity {
                     loadDriverName(driverId);
 
                     if (!currentUserId.equals(leaderId)) {
-//                        changeDriverButton.setEnabled(false);
-//                        changeDriverButton.setAlpha(0.4f);
                         changeDriverButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
                         changeDriverButton.setEnabled(false);
 
                         markCompletedButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
                         markCompletedButton.setEnabled(false);
-
                     }
 
                     if (currentUserId.equals(driverId)) {
@@ -195,10 +197,6 @@ public class TripMenuActivity extends AppCompatActivity {
         licensePlateGameButton.setEnabled(false);
         iSpyGameButton.setEnabled(false);
 
-//        alphabetGameButton.setAlpha(0.3f);
-//        licensePlateGameButton.setAlpha(0.3f);
-//        iSpyGameButton.setAlpha(0.3f);
-
         alphabetGameButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
         licensePlateGameButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
         iSpyGameButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
@@ -211,9 +209,6 @@ public class TripMenuActivity extends AppCompatActivity {
         List<User> tempList = new ArrayList<>();
         final int totalMembers = memberIds.size();
 
-        android.util.Log.d("TripMenu", "Loading members for trip: " + tripCode);
-        android.util.Log.d("TripMenu", "Member IDs: " + memberIds);
-
         for (String uid : memberIds) {
             db.collection("users").document(uid)
                     .get()
@@ -222,13 +217,9 @@ public class TripMenuActivity extends AppCompatActivity {
                             String name = doc.getString("username");
                             if (name == null || name.isEmpty()) name = uid;
                             tempList.add(new User(uid, name));
-                            android.util.Log.d("TripMenu", "Loaded user: " + name + " (uid: " + uid + ")");
-                        } else {
-                            android.util.Log.d("TripMenu", "User doc does not exist: " + uid);
                         }
 
                         if (tempList.size() == totalMembers) {
-                            android.util.Log.d("TripMenu", "All members loaded. Sorting and updating adapter.");
                             tempList.sort((u1, u2) -> {
                                 if (u1.id.equals(currentUserId)) return -1;
                                 if (u2.id.equals(currentUserId)) return 1;
@@ -238,31 +229,22 @@ public class TripMenuActivity extends AppCompatActivity {
                             memberList.clear();
                             memberList.addAll(tempList);
                             membersAdapter.notifyDataSetChanged();
-
-                            android.util.Log.d("TripMenu", "Final member list:");
-                            for (User u : memberList) {
-                                android.util.Log.d("TripMenu", " - " + u.name + " (" + u.id + ")");
-                            }
                         }
-                    })
-                    .addOnFailureListener(e -> {
-                        android.util.Log.e("TripMenu", "Failed to load user: " + uid + " Error: " + e.getMessage());
                     });
         }
     }
 
-    public static void updateTripScore(String tripCode, String userId, int pointsEarned) {
+    public static void addPoints(String tripCode, String userId, int pointsEarned) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
+
         db.collection("trips").document(tripCode)
                 .update("tripScores." + userId, FieldValue.increment(pointsEarned))
-                .addOnSuccessListener(aVoid ->
-                        Log.d("TripMenu", "Score updated for " + userId)
-                )
-                .addOnFailureListener(e ->
-                        Log.e("TripMenu", "Failed to update score: " + e.getMessage())
-                );
+                .addOnSuccessListener(aVoid -> Log.d("TripMenu", "Trip score updated for " + userId))
+                .addOnFailureListener(e -> Log.e("TripMenu", "Failed to update trip score: " + e.getMessage()));
+
+        db.collection("users").document(userId)
+                .update("globalScore", FieldValue.increment(pointsEarned))
+                .addOnSuccessListener(aVoid -> Log.d("TripMenu", "Global score updated for " + userId))
+                .addOnFailureListener(e -> Log.e("TripMenu", "Failed to update global score: " + e.getMessage()));
     }
-
-
-
 }
