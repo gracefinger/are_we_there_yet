@@ -7,6 +7,7 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -73,7 +74,8 @@ public class TripMenuActivity extends AppCompatActivity {
 
     private void setupClickListeners() {
         changeDriverButton.setOnClickListener(v -> {
-            Toast.makeText(this, "Change driver clicked", Toast.LENGTH_SHORT).show();
+//            Toast.makeText(this, "Change driver clicked", Toast.LENGTH_SHORT).show();
+            showChangeDriverDialog();
         });
 
 //        alphabetGameButton.setOnClickListener(v -> startGame(AlphabetGameActivity.class, REQUEST_ALPHABET));
@@ -246,5 +248,76 @@ public class TripMenuActivity extends AppCompatActivity {
                 .update("globalScore", FieldValue.increment(pointsEarned))
                 .addOnSuccessListener(aVoid -> Log.d("TripMenu", "Global score updated for " + userId))
                 .addOnFailureListener(e -> Log.e("TripMenu", "Failed to update global score: " + e.getMessage()));
+    }
+
+    private void showChangeDriverDialog() {
+        if (memberList == null || memberList.isEmpty()) return;
+
+        String[] memberNames = new String[memberList.size()];
+        for (int i = 0; i < memberList.size(); i++) {
+            memberNames[i] = memberList.get(i).name;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Select a new driver")
+                .setItems(memberNames, (dialog, which) -> {
+                    User selectedUser = memberList.get(which);
+                    String newDriverId = selectedUser.id;
+
+                    if (newDriverId.equals(driverId)) {
+                        Toast.makeText(this, "This user is already the driver", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    db.collection("trips").document(tripCode)
+                            .update("driverId", newDriverId)
+                            .addOnSuccessListener(aVoid -> {
+                                driverId = newDriverId;
+                                loadDriverName(driverId);
+
+                                Toast.makeText(this, "Driver changed to " + selectedUser.name, Toast.LENGTH_SHORT).show();
+
+                                if (currentUserId.equals(driverId)) {
+                                    //you are the new driver
+                                    disableGamesForDriver();
+//                                    changeDriverButton.setEnabled(false);
+//                                    changeDriverButton.setAlpha(0.5f);
+//
+//                                    markCompletedButton.setEnabled(false);
+//                                    markCompletedButton.setAlpha(0.5f);
+                                } else if (currentUserId.equals(leaderId)) {
+                                    //leader who is not driver
+                                    enableGamesForNonDriver();
+                                    changeDriverButton.setEnabled(true);
+                                    changeDriverButton.setAlpha(1f);
+
+                                    markCompletedButton.setEnabled(true);
+                                    markCompletedButton.setAlpha(1f);
+                                } else {
+                                    //regular trip member
+                                    enableGamesForNonDriver();
+                                    changeDriverButton.setEnabled(false);
+                                    changeDriverButton.setAlpha(0.5f);
+
+                                    markCompletedButton.setEnabled(false);
+                                    markCompletedButton.setAlpha(0.5f);
+                                }
+                            })
+                            .addOnFailureListener(e ->
+                                    Toast.makeText(this, "Failed to change driver: " + e.getMessage(), Toast.LENGTH_SHORT).show()
+                            );
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void enableGamesForNonDriver() {
+        alphabetGameButton.setEnabled(true);
+        licensePlateGameButton.setEnabled(true);
+        iSpyGameButton.setEnabled(true);
+
+        alphabetGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
+        licensePlateGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
+        iSpyGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
     }
 }
