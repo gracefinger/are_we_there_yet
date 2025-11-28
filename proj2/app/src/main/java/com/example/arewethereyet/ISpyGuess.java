@@ -3,6 +3,7 @@ package com.example.arewethereyet;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -36,11 +37,17 @@ public class ISpyGuess extends AppCompatActivity {
     private static FirebaseFirestore FIRESTORE;
     private DocumentReference gameRef;
 
+    private Button goToSpyBtn;
+
     private Context context;
 
     private void onGuessClick(Guess guess){
         // increase this guess's player's score
         FIRESTORE.collection("users").document(guess.getUserDocID()).update("globalScore", FieldValue.increment(1));
+        // TODO: update user's score in UI
+        int currScore = Integer.parseInt(currentScore.getText().toString());
+        currScore++;
+        currentScore.setText(Integer.toString(currScore));
         // TODO: switch to a new user as the spy
         // TODO: make this user into a guesser
         // TODO: update game state (null color and update current spy)
@@ -58,6 +65,7 @@ public class ISpyGuess extends AppCompatActivity {
         currentScore = findViewById(R.id.current_score);
         editGuess = findViewById(R.id.edit_guess);
         submitGuessBtn = findViewById(R.id.button_submit_guess);
+        goToSpyBtn = findViewById(R.id.button_go_to_spy);
 
         if (FIRESTORE == null) {
             FIRESTORE = FirebaseFirestore.getInstance();
@@ -75,11 +83,53 @@ public class ISpyGuess extends AppCompatActivity {
         List<Guess> guesses = new ArrayList<>();
         adapter = new GuessAdapter(this::onGuessClick, guesses);
 
-        /*
-        DocumentReference ref = FIRESTORE.collection("guesses").document();
-        ref.set(new HashMap<>()); // create empty doc
-        ref.update("time", FieldValue.serverTimestamp());
-         */
+        FIRESTORE.collection("i_spy_games").document("test").get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        String color = documentSnapshot.getString("current_color");
+                        if (color != null && !color.isEmpty()) {
+                            currentColor.setText(color);
+                            int colorResId;
+                            switch (color) {
+                                case "red":
+                                    colorResId = R.color.red;
+                                    break;
+                                case "orange":
+                                    colorResId = R.color.orange;
+                                    break;
+                                case "yellow":
+                                    colorResId = R.color.yellow;
+                                    break;
+                                case "green":
+                                    colorResId = R.color.green;
+                                    break;
+                                case "blue":
+                                    colorResId = R.color.blue;
+                                    break;
+                                case "purple":
+                                    colorResId = R.color.purple;
+                                    break;
+                                case "black":
+                                    colorResId = R.color.black;
+                                    break;
+                                case "white":
+                                    colorResId = R.color.white;
+                                    break;
+                                case "gray":
+                                    colorResId = R.color.gray;
+                                    break;
+                                default:
+                                    colorResId = android.R.color.transparent;
+                                    break;
+                            }
+                            currentColor.setBackgroundColor(getResources().getColor(colorResId));
+                        }
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.w("Firestore", "Error fetching color on Guess End", e);
+                });
+
 
         submitGuessBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -92,12 +142,23 @@ public class ISpyGuess extends AppCompatActivity {
                     dataMap.put("guess", guessText);
                     dataMap.put("playerName", playerName);
                     DocumentReference ref = FIRESTORE.collection("guesses").document();
-                    ref.set(dataMap); // create empty doc
+                    ref.set(dataMap);
                     ref.update("time", FieldValue.serverTimestamp());
                     FIRESTORE.collection("i_spy_games").document("test").update("guesses", FieldValue.arrayUnion(dataMap));
                 } else {
                     Toast.makeText(context, "Must type a guess in order to submit", Toast.LENGTH_SHORT).show();
                 }
+            }
+        });
+
+        goToSpyBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(ISpyGuess.this, ISpySpy.class);
+                String docID = "test";
+                intent.putExtra("docID", docID);
+                intent.putExtra("playerName", "grac");
+                startActivity(intent);
             }
         });
     }

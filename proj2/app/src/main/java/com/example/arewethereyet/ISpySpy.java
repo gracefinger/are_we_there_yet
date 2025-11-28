@@ -6,6 +6,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.Toast;
 
@@ -36,6 +37,8 @@ public class ISpySpy extends AppCompatActivity {
     private static FirebaseFirestore FIRESTORE;
     private DocumentReference gameRef;
 
+    private Button goToGuessBtn;
+
     //private List<Guess> guesses;
 
     @Override
@@ -54,6 +57,8 @@ public class ISpySpy extends AppCompatActivity {
         if (docID != null) {
             gameRef = FIRESTORE.collection("i_spy_games").document(docID);
         }
+
+        goToGuessBtn = findViewById(R.id.guess_screen_button);
 
         //guesses = new ArrayList<>();
         recyclerView = findViewById(R.id.recycler_guesses);
@@ -119,7 +124,15 @@ public class ISpySpy extends AppCompatActivity {
             public void onNothingSelected(AdapterView<?> parent) { }
         });
 
-        recyclerView = findViewById(R.id.recycler_guesses);
+        goToGuessBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(ISpySpy.this, ISpyGuess.class);
+                String docID = "test";
+                intent.putExtra("docID", docID);
+                intent.putExtra("playerName", "grac");
+                startActivity(intent);
+            }
+        });
     }
-
 }

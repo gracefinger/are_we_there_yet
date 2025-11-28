@@ -26,9 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="20dp"
-            android:text="BLUE"
             android:textColor="@color/white"
-            android:background="@color/blue"
             android:textSize="40sp" />
 
         <TextView
@@ -43,7 +41,7 @@
             android:id="@+id/current_score"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="3"
+            android:text="0"
             android:textColor="@color/white"
             android:textSize="20sp" />
     </LinearLayout>
@@ -103,6 +101,15 @@
             android:textSize="18sp"
             android:textColor="@color/white"
             android:backgroundTint="@color/light_brown" />
+
+        <Button
+            android:id="@+id/button_go_to_spy"
+            android:layout_width="200dp"
+            android:layout_height="wrap_content"
+            android:text="move to spy"
+            android:textSize="18sp"
+            android:textColor="@color/black"
+            android:backgroundTint="@color/orange" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
