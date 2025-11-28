@@ -32,7 +32,7 @@ public class ISpyGuess extends AppCompatActivity {
     private EditText editGuess;
     private Button submitGuessBtn;
 
-    private GuessAdapter adapter;
+    //private GuessAdapter adapter;
 
     private static FirebaseFirestore FIRESTORE;
     private DocumentReference gameRef;
@@ -40,18 +40,6 @@ public class ISpyGuess extends AppCompatActivity {
     private Button goToSpyBtn;
 
     private Context context;
-
-    private void onGuessClick(Guess guess){
-        // increase this guess's player's score
-        FIRESTORE.collection("users").document(guess.getUserDocID()).update("globalScore", FieldValue.increment(1));
-        // TODO: update user's score in UI
-        int currScore = Integer.parseInt(currentScore.getText().toString());
-        currScore++;
-        currentScore.setText(Integer.toString(currScore));
-        // TODO: switch to a new user as the spy
-        // TODO: make this user into a guesser
-        // TODO: update game state (null color and update current spy)
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,7 +69,7 @@ public class ISpyGuess extends AppCompatActivity {
         }
 
         List<Guess> guesses = new ArrayList<>();
-        adapter = new GuessAdapter(this::onGuessClick, guesses);
+        //adapter = new GuessAdapter(this::onGuessClick, guesses);
 
         FIRESTORE.collection("i_spy_games").document("test").get()
                 .addOnSuccessListener(documentSnapshot -> {
@@ -136,15 +124,15 @@ public class ISpyGuess extends AppCompatActivity {
             public void onClick(View v) {
                 String guessText = editGuess.getText().toString();
                 if (!guessText.isEmpty()){
-                    Guess guess = new Guess(guessText, playerName, userDocID);
-                    adapter.addItem(guess);
+                    Guess guess = new Guess(guessText, playerName);
                     Map<String, Object> dataMap = new HashMap<>();
                     dataMap.put("guess", guessText);
                     dataMap.put("playerName", playerName);
-                    DocumentReference ref = FIRESTORE.collection("guesses").document();
-                    ref.set(dataMap);
-                    ref.update("time", FieldValue.serverTimestamp());
-                    FIRESTORE.collection("i_spy_games").document("test").update("guesses", FieldValue.arrayUnion(dataMap));
+//                    DocumentReference ref = FIRESTORE.collection("guesses").document();
+//                    ref.set(dataMap);
+//                    ref.update("time", FieldValue.serverTimestamp());
+                    FIRESTORE.collection("i_spy_games").document("test").collection("guesses").add(dataMap);
+                    //FIRESTORE.collection("i_spy_games").document("test").collection("guesses").update("time", FieldValue.serverTimestamp());
                 } else {
                     Toast.makeText(context, "Must type a guess in order to submit", Toast.LENGTH_SHORT).show();
                 }

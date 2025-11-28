@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
@@ -32,14 +33,26 @@ public class ISpySpy extends AppCompatActivity {
 
     private Spinner colorSpinner;
     private RecyclerView recyclerView;
-    //private GuessAdapter adapter;
+    private GuessAdapter adapter;
 
     private static FirebaseFirestore FIRESTORE;
     private DocumentReference gameRef;
+    private CollectionReference guessesRef;
 
     private Button goToGuessBtn;
+    private List<Guess> guesses;
 
-    //private List<Guess> guesses;
+    private void onGuessClick(Guess guess){
+        // increase this guess's player's score
+        FIRESTORE.collection("users").document("test").update("globalScore", FieldValue.increment(1));
+        // TODO: update user's score in UI
+//        int currScore = Integer.parseInt(currentScore.getText().toString());
+//        currScore++;
+//        currentScore.setText(Integer.toString(currScore));
+        // TODO: switch to a new user as the spy
+        // TODO: make this user into a guesser
+        // TODO: update game state (null color and update current spy)
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,13 +69,26 @@ public class ISpySpy extends AppCompatActivity {
 
         if (docID != null) {
             gameRef = FIRESTORE.collection("i_spy_games").document(docID);
+            guessesRef = gameRef.collection("guesses");
         }
 
         goToGuessBtn = findViewById(R.id.guess_screen_button);
 
-        //guesses = new ArrayList<>();
         recyclerView = findViewById(R.id.recycler_guesses);
-        //adapter = new GuessAdapter(this::onGuessClick, guesses);
+
+        guessesRef.addSnapshotListener((value, error) -> {
+            if (error != null) return;
+            ArrayList<Guess> newGuesses = new ArrayList<Guess>();
+            for (DocumentSnapshot doc : value.getDocuments()) {
+                Guess curr = new Guess(doc.getString("guess"), doc.getString("playerName"));
+                newGuesses.add(curr);
+            }
+            adapter.setGuesses(newGuesses);
+            adapter.notifyDataSetChanged();
+        });
+
+        guesses = new ArrayList<>();
+        adapter = new GuessAdapter(this::onGuessClick, guesses);
 
         colorSpinner=findViewById(R.id.colorSpinner);
         ArrayAdapter<CharSequence> arrayAdapter = ArrayAdapter.createFromResource(
@@ -136,5 +162,21 @@ public class ISpySpy extends AppCompatActivity {
                 startActivity(intent);
             }
         });
+
+        /*
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        CollectionReference itemsRef = db.collection("items");
+
+        // Listen for updates in ActivityA
+        itemsRef.addSnapshotListener((value, error) -> {
+            if (error != null) return;
+            List<String> newItems = new ArrayList<>();
+            for (DocumentSnapshot doc : value.getDocuments()) {
+                newItems.add(doc.getString("name"));
+            }
+            adapter.setData(newItems);
+            adapter.notifyDataSetChanged();
+        });
+         */
     }
 }

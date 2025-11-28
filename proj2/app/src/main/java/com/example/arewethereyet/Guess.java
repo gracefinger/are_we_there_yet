@@ -3,12 +3,10 @@ package com.example.arewethereyet;
 public class Guess {
     private String guess;
     private String playerName;
-    private String userDocID;
 
-    public Guess(String guess, String playerName, String userDocID) {
+    public Guess(String guess, String playerName) {
         this.guess = guess;
         this.playerName = playerName;
-        this.userDocID = userDocID;
     }
 
     public String getPlayerName() {
@@ -18,6 +16,4 @@ public class Guess {
     public String getGuess() {
         return guess;
     }
-
-    public String getUserDocID() { return userDocID; }
 }

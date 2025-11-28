@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -81,6 +82,10 @@ public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> 
     @Override
     public int getItemCount() {
         return guesses.size();
+    }
+
+    public void setGuesses(List<Guess> list){
+        this.guesses = list;
     }
 
     public void addItem(Guess guess) {
