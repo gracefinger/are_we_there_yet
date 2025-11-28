@@ -12,72 +12,84 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.GuessViewHolder> {
+public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> {
 
-    private final List<Guess> guesses = new ArrayList<>();
     private final OnGuessClickListener onGuessClickListener;
+    private List<Guess> guesses;
 
     public interface OnGuessClickListener {
         void onGuessClick(Guess guess);
     }
 
-    public GuessAdapter(OnGuessClickListener listener) {
-        this.onGuessClickListener = listener;
-    }
-
-    public static class GuessViewHolder extends RecyclerView.ViewHolder {
+    /**
+     * Provide a reference to the type of views that you are using
+     * (custom ViewHolder)
+     */
+    public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView playerName;
         Button guessButton;
 
-        public GuessViewHolder(@NonNull View itemView) {
+        public ViewHolder(@NonNull View itemView) {
             super(itemView);
             playerName = itemView.findViewById(R.id.tv_player_name);
             guessButton = itemView.findViewById(R.id.btn_guess);
         }
+
+        public TextView getPlayerName(){
+            return playerName;
+        }
+
+        public Button getGuessButton(){
+            return guessButton;
+        }
     }
 
+    /**
+     * Initialize the dataset of the Adapter
+     */
+    public GuessAdapter(OnGuessClickListener onGuessClickListener, List<Guess> guesses) {
+        this.onGuessClickListener = onGuessClickListener;
+        this.guesses = guesses;
+    }
+
+    // Create new views (invoked by the layout manager)
     @NonNull
     @Override
-    public GuessViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.i_spy_item, parent, false);
-        return new GuessViewHolder(view);
+    public ViewHolder onCreateViewHolder(ViewGroup viewGroup, int viewType) {
+        // Create a new view, which defines the UI of the list item
+        View view = LayoutInflater.from(viewGroup.getContext())
+                .inflate(R.layout.i_spy_item, viewGroup, false);
+
+        return new ViewHolder(view);
     }
 
+    // Replace the contents of a view (invoked by the layout manager)
     @Override
-    public void onBindViewHolder(@NonNull GuessViewHolder holder, int position) {
-        Guess guess = guesses.get(position);
-        holder.playerName.setText(guess.getPlayerName());
-        holder.guessButton.setText(guess.getGuess());
-
-        holder.guessButton.setOnClickListener(v -> {
+    public void onBindViewHolder(ViewHolder viewHolder, final int position) {
+        // Get element from your dataset at this position and replace the
+        // contents of the view with that element
+        viewHolder.getPlayerName().setText(guesses.get(position).getPlayerName());
+        viewHolder.getGuessButton().setText(guesses.get(position).getGuess());
+        viewHolder.getGuessButton().setOnClickListener(v -> {
             if (onGuessClickListener != null) {
-                onGuessClickListener.onGuessClick(guess);
+                onGuessClickListener.onGuessClick(guesses.get(position));
             }
         });
     }
 
+    // Return the size of your dataset (invoked by the layout manager)
     @Override
     public int getItemCount() {
         return guesses.size();
     }
 
-    // Add new guess dynamically
-    public void addGuess(Guess guess) {
+    public void addItem(Guess guess) {
         guesses.add(guess);
         notifyItemInserted(guesses.size() - 1);
     }
 
-    // Replace all guesses (e.g., resetting the list)
-    public void setGuesses(List<Guess> newGuesses) {
-        guesses.clear();
-        guesses.addAll(newGuesses);
-        notifyDataSetChanged();
-    }
-
-    // 🟥 Clear all guesses
-    public void clearGuesses() {
-        guesses.clear();
-        notifyDataSetChanged();
+    public void removeItem(int position) {
+        guesses.remove(position);
+        notifyItemRemoved(position);
     }
 }

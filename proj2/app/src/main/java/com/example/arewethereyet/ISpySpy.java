@@ -1,6 +1,8 @@
 package com.example.arewethereyet;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -11,16 +13,51 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firestore.v1.StructuredQuery;
+
+import java.lang.reflect.Array;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import kotlin.collections.ArrayDeque;
+
 public class ISpySpy extends AppCompatActivity {
 
     private Spinner colorSpinner;
     private RecyclerView recyclerView;
+    //private GuessAdapter adapter;
+
+    private static FirebaseFirestore FIRESTORE;
+    private DocumentReference gameRef;
+
+    //private List<Guess> guesses;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.i_spy_spy);
+
+        if (FIRESTORE == null) {
+            FIRESTORE = FirebaseFirestore.getInstance();
+        }
+
+        Intent intent = getIntent();
+        String docID = intent.getStringExtra("docID");
+
+        if (docID != null) {
+            gameRef = FIRESTORE.collection("i_spy_games").document(docID);
+        }
+
+        //guesses = new ArrayList<>();
+        recyclerView = findViewById(R.id.recycler_guesses);
+        //adapter = new GuessAdapter(this::onGuessClick, guesses);
 
         colorSpinner=findViewById(R.id.colorSpinner);
         ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
@@ -69,7 +106,13 @@ public class ISpySpy extends AppCompatActivity {
                         break;
                 }
                 colorSpinner.setBackgroundColor(getResources().getColor(colorResId));
-                //Toast.makeText(getApplicationContext(), "Selected: " + selected, Toast.LENGTH_SHORT).show();
+                gameRef.update("current_color", selected)
+                        .addOnSuccessListener(aVoid -> {
+                            Log.d("Firestore", "Color updated to " + selected);
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.w("Firestore", "Error updating color", e);
+                        });
             }
 
             @Override
