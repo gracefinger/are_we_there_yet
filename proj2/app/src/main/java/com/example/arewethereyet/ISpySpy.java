@@ -65,63 +65,65 @@ public class ISpySpy extends AppCompatActivity {
         //adapter = new GuessAdapter(this::onGuessClick, guesses);
 
         colorSpinner=findViewById(R.id.colorSpinner);
-        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
+        ArrayAdapter<CharSequence> arrayAdapter = ArrayAdapter.createFromResource(
                 this,
                 R.array.colors,
                 android.R.layout.simple_spinner_item
         );
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        colorSpinner.setAdapter(adapter);
+        arrayAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        colorSpinner.setAdapter(arrayAdapter);
 
         colorSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String selected = parent.getItemAtPosition(position).toString();
-                int colorResId;
-                switch (selected) {
-                    case "red":
-                        colorResId = R.color.red;
-                        break;
-                    case "orange":
-                        colorResId = R.color.orange;
-                        break;
-                    case "yellow":
-                        colorResId = R.color.yellow;
-                        break;
-                    case "green":
-                        colorResId = R.color.green;
-                        break;
-                    case "blue":
-                        colorResId = R.color.blue;
-                        break;
-                    case "purple":
-                        colorResId = R.color.purple;
-                        break;
-                    case "black":
-                        colorResId = R.color.black;
-                        break;
-                    case "white":
-                        colorResId = R.color.white;
-                        break;
-                    case "gray":
-                        colorResId = R.color.gray;
-                        break;
-                    default:
-                        colorResId = android.R.color.transparent;
-                        break;
+                if(position != 0){
+                    String selected = parent.getItemAtPosition(position).toString();
+                    int colorResId;
+                    switch (selected) {
+                        case "red":
+                            colorResId = R.color.red;
+                            break;
+                        case "orange":
+                            colorResId = R.color.orange;
+                            break;
+                        case "yellow":
+                            colorResId = R.color.yellow;
+                            break;
+                        case "green":
+                            colorResId = R.color.green;
+                            break;
+                        case "blue":
+                            colorResId = R.color.blue;
+                            break;
+                        case "purple":
+                            colorResId = R.color.purple;
+                            break;
+                        case "black":
+                            colorResId = R.color.black;
+                            break;
+                        case "white":
+                            colorResId = R.color.white;
+                            break;
+                        case "gray":
+                            colorResId = R.color.gray;
+                            break;
+                        default:
+                            colorResId = android.R.color.transparent;
+                            break;
+                    }
+                    colorSpinner.setBackgroundColor(getResources().getColor(colorResId));
+                    gameRef.update("current_color", selected)
+                            .addOnSuccessListener(aVoid -> {
+                                Log.d("Firestore", "Color updated to " + selected);
+                            })
+                            .addOnFailureListener(e -> {
+                                Log.w("Firestore", "Error updating color", e);
+                            });
                 }
-                colorSpinner.setBackgroundColor(getResources().getColor(colorResId));
-                gameRef.update("current_color", selected)
-                        .addOnSuccessListener(aVoid -> {
-                            Log.d("Firestore", "Color updated to " + selected);
-                        })
-                        .addOnFailureListener(e -> {
-                            Log.w("Firestore", "Error updating color", e);
-                        });
             }
 
             @Override
-            public void onNothingSelected(AdapterView<?> parent) { }
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
 
         goToGuessBtn.setOnClickListener(new View.OnClickListener() {

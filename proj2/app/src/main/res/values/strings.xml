@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">AreWeThereYet</string>
     <string-array name="colors">
+        <item>select</item>
         <item>red</item>
         <item>orange</item>
         <item>yellow</item>
