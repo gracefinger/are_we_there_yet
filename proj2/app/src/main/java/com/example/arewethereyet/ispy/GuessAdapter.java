@@ -1,4 +1,4 @@
-package com.example.arewethereyet;
+package com.example.arewethereyet.ispy;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,8 +9,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.lang.reflect.Array;
-import java.util.ArrayList;
+import com.example.arewethereyet.R;
+
 import java.util.List;
 
 public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> {

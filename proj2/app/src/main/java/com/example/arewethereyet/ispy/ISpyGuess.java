@@ -1,4 +1,4 @@
-package com.example.arewethereyet;
+package com.example.arewethereyet.ispy;
 
 import android.content.Context;
 import android.content.Intent;
@@ -13,8 +13,10 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.arewethereyet.R;
+import com.example.arewethereyet.User;
+import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
-import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
@@ -34,12 +36,25 @@ public class ISpyGuess extends AppCompatActivity {
 
     //private GuessAdapter adapter;
 
-    private static FirebaseFirestore FIRESTORE;
-    private DocumentReference gameRef;
+    //private static FirebaseFirestore FIRESTORE;
+    //private DocumentReference gameRef;
 
     private Button goToSpyBtn;
 
     private Context context;
+
+
+
+
+    private final String gameCollectionID = "i_spy_games";
+
+    private static FirebaseFirestore FIRESTORE;
+    private DocumentReference gameRef;
+    private CollectionReference rounds;
+    private boolean isActive;
+    private List<User> players;
+    private DocumentReference roundRef;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
