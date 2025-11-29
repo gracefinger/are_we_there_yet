@@ -32,6 +32,20 @@ public class LeaderboardAdapter extends RecyclerView.Adapter<LeaderboardAdapter.
         holder.rankText.setText(String.valueOf(position + 1));
         holder.usernameText.setText(userScore.username);
         holder.scoreText.setText(String.valueOf(userScore.score));
+
+        switch (position) {
+            case 0:
+                holder.itemView.setBackgroundColor(0xFFFFD700); // Gold
+                break;
+            case 1:
+                holder.itemView.setBackgroundColor(0xFFC0C0C0); // Silver
+                break;
+            case 2:
+                holder.itemView.setBackgroundColor(0xFFCD7F32); // Bronze
+                break;
+            default:
+                holder.itemView.setBackgroundColor(0xFFFFFFFF); // Default
+        }
     }
 
     @Override
