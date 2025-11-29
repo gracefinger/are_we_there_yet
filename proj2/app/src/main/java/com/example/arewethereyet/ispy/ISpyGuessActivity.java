@@ -24,7 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class ISpyGuess extends AppCompatActivity {
+public class ISpyGuessActivity extends AppCompatActivity {
 
     private String playerName;
     private String userDocID;
@@ -157,7 +157,7 @@ public class ISpyGuess extends AppCompatActivity {
         goToSpyBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Intent intent = new Intent(ISpyGuess.this, ISpySpy.class);
+                Intent intent = new Intent(ISpyGuessActivity.this, ISpySpyActivity.class);
                 String docID = "test";
                 intent.putExtra("docID", docID);
                 intent.putExtra("playerName", "grac");

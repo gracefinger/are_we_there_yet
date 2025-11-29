@@ -20,8 +20,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".ispy.ISpySpy" />
-        <activity android:name=".ispy.ISpyGuess"/>
+        <activity android:name=".ispy.ISpySpyActivity" />
+        <activity android:name=".ispy.ISpyGuessActivity"/>
     </application>
 
 </manifest>

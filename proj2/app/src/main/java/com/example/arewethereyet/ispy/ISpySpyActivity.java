@@ -23,7 +23,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ISpySpy extends AppCompatActivity {
+public class ISpySpyActivity extends AppCompatActivity {
 
     private Spinner colorSpinner;
     private RecyclerView recyclerView;
@@ -149,7 +149,7 @@ public class ISpySpy extends AppCompatActivity {
         goToGuessBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Intent intent = new Intent(ISpySpy.this, ISpyGuess.class);
+                Intent intent = new Intent(ISpySpyActivity.this, ISpyGuessActivity.class);
                 String docID = "test";
                 intent.putExtra("docID", docID);
                 intent.putExtra("playerName", "grac");
