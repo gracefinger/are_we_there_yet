@@ -6,7 +6,8 @@ public class User {
     private int globalScore;
     private int currISpyRoundScore;
 
-    public User(String username, int globalScore){
+    public User(String user_id, String username, int globalScore){
+        this.user_id = user_id;
         this.globalScore = globalScore;
         this.username = username;
     }
