@@ -30,11 +30,8 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(MainActivity.this, ISpyGuessActivity.class);
         String game_id = "TEST_game_id2";
         intent.putExtra("game_id", game_id);
-        ArrayList<User> players = new ArrayList<>();
-        players.add(new User("TEST_user1", "ally", 0));
-        players.add(new User("TEST_user2", "andie", 0));
-        players.add(new User("TEST_user3", "gracie", 0));
-        ISpyGameController game = new ISpyGameController(game_id, players);
+        intent.putExtra("user_id", "test");
+        intent.putExtra("trip_id", "DOCRFG");
         startActivity(intent);
     }
 }

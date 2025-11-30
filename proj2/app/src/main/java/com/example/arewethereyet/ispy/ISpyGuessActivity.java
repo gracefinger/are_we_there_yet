@@ -27,46 +27,36 @@ import java.util.Map;
 public class ISpyGuessActivity extends AppCompatActivity {
 
     private String playerName;
-    private String userDocID;
 
-    private TextView currentColor;
-    private TextView currentScore;
-    private EditText editGuess;
+    private TextView currentColorTextView;
+    private TextView currentScoreTextView;
+    private EditText guessEditText;
     private Button submitGuessBtn;
+
+    private User user;
+    private ISpyGameController game;
 
     //private GuessAdapter adapter;
 
-    //private static FirebaseFirestore FIRESTORE;
-    //private DocumentReference gameRef;
+    private static FirebaseFirestore FIRESTORE;
+    private DocumentReference gameRef;
 
     private Button goToSpyBtn;
 
     private Context context;
 
-
-
-
     private final String gameCollectionID = "i_spy_games";
-
-    private static FirebaseFirestore FIRESTORE;
-    private DocumentReference gameRef;
-    private CollectionReference rounds;
-    private boolean isActive;
-    private List<User> players;
-    private DocumentReference roundRef;
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.i_spy_guess);
-
         context = this;
 
-        currentColor = findViewById(R.id.current_color);
-        currentScore = findViewById(R.id.current_score);
-        editGuess = findViewById(R.id.edit_guess);
+        currentColorTextView = findViewById(R.id.current_color);
+        currentScoreTextView = findViewById(R.id.current_score);
+        guessEditText = findViewById(R.id.edit_guess);
         submitGuessBtn = findViewById(R.id.button_submit_guess);
         goToSpyBtn = findViewById(R.id.button_go_to_spy);
 
@@ -75,12 +65,14 @@ public class ISpyGuessActivity extends AppCompatActivity {
         }
 
         Intent intent = getIntent();
-        userDocID = intent.getStringExtra("docID");
-        playerName = intent.getStringExtra("playerName");
+        String game_id = intent.getStringExtra("game_id");
+        String user_id = intent.getStringExtra("user_id");
+        String trip_id = intent.getStringExtra("trip_id");
 
+        ISpyGameController game = new ISpyGameController(game_id, trip_id);
 
-        if (userDocID != null) {
-            gameRef = FIRESTORE.collection("i_spy_games").document(userDocID);
+        if (user_id != null) {
+            gameRef = FIRESTORE.collection("i_spy_games").document(user_id);
         }
 
         List<Guess> guesses = new ArrayList<>();
@@ -91,7 +83,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
                     if (documentSnapshot.exists()) {
                         String color = documentSnapshot.getString("current_color");
                         if (color != null && !color.isEmpty()) {
-                            currentColor.setText(color);
+                            currentColorTextView.setText(color);
                             int colorResId;
                             switch (color) {
                                 case "red":
@@ -125,7 +117,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
                                     colorResId = android.R.color.transparent;
                                     break;
                             }
-                            currentColor.setBackgroundColor(getResources().getColor(colorResId));
+                            currentColorTextView.setBackgroundColor(getResources().getColor(colorResId));
                         }
                     }
                 })
@@ -137,7 +129,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
         submitGuessBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String guessText = editGuess.getText().toString();
+                String guessText = guessEditText.getText().toString();
                 if (!guessText.isEmpty()){
                     Guess guess = new Guess(guessText, playerName);
                     Map<String, Object> dataMap = new HashMap<>();
