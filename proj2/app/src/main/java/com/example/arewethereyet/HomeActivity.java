@@ -66,9 +66,10 @@ public class HomeActivity extends AppCompatActivity {
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
-            if (id == R.id.nav_profile) {
-                Toast.makeText(this, "Profile clicked", Toast.LENGTH_SHORT).show();
-            } else if (id == R.id.nav_logout) {
+//            if (id == R.id.nav_profile) {
+//                Toast.makeText(this, "Profile clicked", Toast.LENGTH_SHORT).show();
+//            } else
+                if (id == R.id.nav_logout) {
                 FirebaseAuth.getInstance().signOut();
                 Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
                 Intent intent = new Intent(HomeActivity.this, MainActivity.class);

@@ -137,10 +137,10 @@
             android:textColor="@android:color/white"/>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/markCompletedButton"
+            android:id="@+id/endTripButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Mark as Completed"
+            android:text="End Trip"
             android:textAllCaps="false"
             android:textStyle="bold"
             android:backgroundTint="@color/red"

@@ -22,7 +22,7 @@ import java.util.List;
 public class TripMenuActivity extends AppCompatActivity {
 
     private TextView tripNameTextView, tripCodeTextView, leaderTextView, driverTextView;
-    private Button changeDriverButton, markCompletedButton;
+    private Button changeDriverButton, endTripButton;
     private RecyclerView membersRecyclerView;
     private Button alphabetGameButton, licensePlateGameButton, iSpyGameButton;
     private Button viewLeaderboardButton;
@@ -35,11 +35,6 @@ public class TripMenuActivity extends AppCompatActivity {
 
     private List<User> memberList;
     private MembersAdapter membersAdapter;
-
-    // Request codes for each game
-    private static final int REQUEST_ALPHABET = 1001;
-    private static final int REQUEST_LICENSE_PLATE = 1002;
-    private static final int REQUEST_ISPY = 1003;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,7 +57,7 @@ public class TripMenuActivity extends AppCompatActivity {
         leaderTextView = findViewById(R.id.leaderTextView);
         driverTextView = findViewById(R.id.driverTextView);
         changeDriverButton = findViewById(R.id.changeDriverButton);
-        markCompletedButton = findViewById(R.id.markCompletedButton);
+        endTripButton = findViewById(R.id.endTripButton);
 
         membersRecyclerView = findViewById(R.id.membersRecyclerView);
 
@@ -74,15 +69,14 @@ public class TripMenuActivity extends AppCompatActivity {
 
     private void setupClickListeners() {
         changeDriverButton.setOnClickListener(v -> {
-//            Toast.makeText(this, "Change driver clicked", Toast.LENGTH_SHORT).show();
+            if (!currentUserId.equals(leaderId)) {
+                Toast.makeText(this, "Only the leader can change drivers", Toast.LENGTH_SHORT).show();
+                return;
+            }
             showChangeDriverDialog();
         });
 
-//        alphabetGameButton.setOnClickListener(v -> startGame(AlphabetGameActivity.class, REQUEST_ALPHABET));
-//        licensePlateGameButton.setOnClickListener(v -> startGame(LicensePlateGameActivity.class, REQUEST_LICENSE_PLATE));
-//        iSpyGameButton.setOnClickListener(v -> startGame(ISpyGameActivity.class, REQUEST_ISPY));
-
-        markCompletedButton.setOnClickListener(v -> {
+        endTripButton.setOnClickListener(v -> {
             if (!currentUserId.equals(leaderId)) {
                 Toast.makeText(this, "Only the leader can complete the trip", Toast.LENGTH_SHORT).show();
                 return;
@@ -91,14 +85,9 @@ public class TripMenuActivity extends AppCompatActivity {
             db.collection("trips").document(tripCode)
                     .update("active", false)
                     .addOnSuccessListener(aVoid -> {
-                        Toast.makeText(this, "Trip marked as completed!", Toast.LENGTH_SHORT).show();
-                        markCompletedButton.setEnabled(false);
-                        markCompletedButton.setAlpha(0.5f);
-
-                        alphabetGameButton.setEnabled(false);
-                        licensePlateGameButton.setEnabled(false);
-                        iSpyGameButton.setEnabled(false);
-
+                        Toast.makeText(this, "Trip ended!", Toast.LENGTH_SHORT).show();
+                        endTripButton.setEnabled(false);
+                        endTripButton.setAlpha(0.5f);
                         Intent result = new Intent();
                         result.putExtra("tripCode", tripCode);
                         result.putExtra("completed", true);
@@ -110,17 +99,29 @@ public class TripMenuActivity extends AppCompatActivity {
                     );
         });
 
+//        alphabetGameButton.setOnClickListener(v -> {
+//            Intent intent = new Intent(this, AlphabetGameActivity.class);
+//            intent.putExtra("tripCode", tripCode);
+//            startActivityForResult(intent, 0);
+//        });
+//
+//        licensePlateGameButton.setOnClickListener(v -> {
+//            Intent intent = new Intent(this, LicensePlateGameActivity.class);
+//            intent.putExtra("tripCode", tripCode);
+//            startActivityForResult(intent, 0);
+//        });
+//
+//        iSpyGameButton.setOnClickListener(v -> {
+//            Intent intent = new Intent(this, ISpyGameActivity.class);
+//            intent.putExtra("tripCode", tripCode);
+//            startActivityForResult(intent, 0);
+//        });
+
         viewLeaderboardButton.setOnClickListener(v -> {
-            Intent intent = new Intent(TripMenuActivity.this, LeaderboardActivity.class);
+            Intent intent = new Intent(this, LeaderboardActivity.class);
             intent.putExtra("tripCode", tripCode);
             startActivity(intent);
         });
-    }
-
-    private void startGame(Class<?> activityClass, int requestCode) {
-        Intent intent = new Intent(this, activityClass);
-        intent.putExtra("tripCode", tripCode);
-        startActivityForResult(intent, requestCode);
     }
 
     @Override
@@ -129,9 +130,8 @@ public class TripMenuActivity extends AppCompatActivity {
 
         if (resultCode == RESULT_OK && data != null) {
             int pointsEarned = data.getIntExtra("pointsEarned", 0);
-            String userId = FirebaseAuth.getInstance().getUid();
-
             if (pointsEarned > 0) {
+                String userId = FirebaseAuth.getInstance().getUid();
                 addPoints(tripCode, userId, pointsEarned);
                 Toast.makeText(this, "You earned " + pointsEarned + " points!", Toast.LENGTH_SHORT).show();
             }
@@ -141,9 +141,7 @@ public class TripMenuActivity extends AppCompatActivity {
     private void initMembersRecycler() {
         memberList = new ArrayList<>();
         membersAdapter = new MembersAdapter(memberList);
-
-        LinearLayoutManager layoutManager = new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false);
-        membersRecyclerView.setLayoutManager(layoutManager);
+        membersRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         membersRecyclerView.setAdapter(membersAdapter);
     }
 
@@ -153,22 +151,19 @@ public class TripMenuActivity extends AppCompatActivity {
                 .addOnSuccessListener(doc -> {
                     if (!doc.exists()) return;
 
-                    String tripName = doc.getString("name");
+                    tripNameTextView.setText(doc.getString("name"));
+                    tripCodeTextView.setText("Trip Code: " + tripCode);
                     leaderId = doc.getString("leaderId");
                     driverId = doc.contains("driverId") ? doc.getString("driverId") : leaderId;
-
-                    tripNameTextView.setText(tripName);
-                    tripCodeTextView.setText("Trip Code: " + tripCode);
                     leaderTextView.setText("Leader: " + doc.getString("leaderName"));
-
                     loadDriverName(driverId);
 
                     if (!currentUserId.equals(leaderId)) {
-                        changeDriverButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
-                        changeDriverButton.setEnabled(false);
+                        changeDriverButton.setEnabled(true);
+                        changeDriverButton.setAlpha(0.5f);
 
-                        markCompletedButton.setBackgroundColor(getResources().getColor(android.R.color.darker_gray));
-                        markCompletedButton.setEnabled(false);
+                        endTripButton.setEnabled(false);
+                        endTripButton.setAlpha(0.5f);
                     }
 
                     if (currentUserId.equals(driverId)) {
@@ -188,8 +183,7 @@ public class TripMenuActivity extends AppCompatActivity {
                 .get()
                 .addOnSuccessListener(doc -> {
                     if (doc.exists()) {
-                        String driverName = doc.getString("username");
-                        driverTextView.setText("Driver: " + driverName);
+                        driverTextView.setText("Driver: " + doc.getString("username"));
                     }
                 });
     }
@@ -254,9 +248,7 @@ public class TripMenuActivity extends AppCompatActivity {
         if (memberList == null || memberList.isEmpty()) return;
 
         String[] memberNames = new String[memberList.size()];
-        for (int i = 0; i < memberList.size(); i++) {
-            memberNames[i] = memberList.get(i).name;
-        }
+        for (int i = 0; i < memberList.size(); i++) memberNames[i] = memberList.get(i).name;
 
         new AlertDialog.Builder(this)
                 .setTitle("Select a new driver")
@@ -274,34 +266,10 @@ public class TripMenuActivity extends AppCompatActivity {
                             .addOnSuccessListener(aVoid -> {
                                 driverId = newDriverId;
                                 loadDriverName(driverId);
-
                                 Toast.makeText(this, "Driver changed to " + selectedUser.name, Toast.LENGTH_SHORT).show();
 
-                                if (currentUserId.equals(driverId)) {
-                                    //you are the new driver
-                                    disableGamesForDriver();
-//                                    changeDriverButton.setEnabled(false);
-//                                    changeDriverButton.setAlpha(0.5f);
-//
-//                                    markCompletedButton.setEnabled(false);
-//                                    markCompletedButton.setAlpha(0.5f);
-                                } else if (currentUserId.equals(leaderId)) {
-                                    //leader who is not driver
-                                    enableGamesForNonDriver();
-                                    changeDriverButton.setEnabled(true);
-                                    changeDriverButton.setAlpha(1f);
-
-                                    markCompletedButton.setEnabled(true);
-                                    markCompletedButton.setAlpha(1f);
-                                } else {
-                                    //regular trip member
-                                    enableGamesForNonDriver();
-                                    changeDriverButton.setEnabled(false);
-                                    changeDriverButton.setAlpha(0.5f);
-
-                                    markCompletedButton.setEnabled(false);
-                                    markCompletedButton.setAlpha(0.5f);
-                                }
+                                if (currentUserId.equals(driverId)) disableGamesForDriver();
+                                else enableGamesForNonDriver();
                             })
                             .addOnFailureListener(e ->
                                     Toast.makeText(this, "Failed to change driver: " + e.getMessage(), Toast.LENGTH_SHORT).show()
@@ -321,3 +289,4 @@ public class TripMenuActivity extends AppCompatActivity {
         iSpyGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
     }
 }
+
