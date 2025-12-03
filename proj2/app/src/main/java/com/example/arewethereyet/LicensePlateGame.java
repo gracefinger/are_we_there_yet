@@ -88,7 +88,7 @@ public class LicensePlateGame extends AppCompatActivity {
      * database has for that state, it will return a score value.
      *
      * @param state     The state name that was clicked
-     * @param timestamp
+     * @param timestamp time clicked
      */
     public void updateScore(String state, Timestamp timestamp) {
         db.collection("state_clicks")
@@ -102,25 +102,26 @@ public class LicensePlateGame extends AppCompatActivity {
                         int multiplier;
                         try {
                             multiplier = scoreMultiplier(state);
+                            switch(size) {
+                                case 0:
+                                    score += 4 * multiplier;
+                                    break;
+                                case 1:
+                                    score += 3 * multiplier;
+                                    break;
+                                case 2:
+                                    score += 2 * multiplier;
+                                    break;
+                                default:
+                                    score += multiplier;
+                                    break;
+                            }
+                            Toast.makeText(LicensePlateGame.this, "New score: " + score, Toast.LENGTH_LONG).show();
                         } catch(NullPointerException e) {
                             multiplier = 0;
                             Log.w("Score Multiplier", "Null Pointer", e.fillInStackTrace());
                         }
-                        switch(size) {
-                            case 0:
-                                score += 4 * multiplier;
-                                break;
-                            case 1:
-                                score += 3 * multiplier;
-                                break;
-                            case 2:
-                                score += 2 * multiplier;
-                                break;
-                            default:
-                                score += multiplier;
-                                break;
-                        }
-                        Toast.makeText(LicensePlateGame.this, "New score: " + score, Toast.LENGTH_LONG).show();
+
                     }
                 })
                 .addOnFailureListener(new OnFailureListener() {
