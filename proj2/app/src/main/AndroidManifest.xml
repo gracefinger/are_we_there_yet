@@ -12,6 +12,33 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AreWeThereYet">
         <activity
+            android:name=".GlobalLeaderboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".LeaderboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".MyTripsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".TripMenuActivity"
+            android:exported="false" />
+        <activity
+            android:name=".CreateTripActivity"
+            android:exported="false" />
+        <activity
+            android:name=".JoinTripActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SignupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
