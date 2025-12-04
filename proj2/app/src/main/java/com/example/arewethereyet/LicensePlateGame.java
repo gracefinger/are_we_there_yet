@@ -1,5 +1,6 @@
 package com.example.arewethereyet;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -18,6 +19,9 @@ import java.util.Map;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.firebase.Timestamp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QuerySnapshot;
 
@@ -26,6 +30,8 @@ public class LicensePlateGame extends AppCompatActivity {
 
     private int score = 0;
     protected FirebaseFirestore db;
+    private String currentUserId;
+    private String tripCode;
 
     private HashMap<String, Integer> scoreMultipliers;
 
@@ -52,10 +58,17 @@ public class LicensePlateGame extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.license_game);
 
-        setScoreMultipliers();
+        Intent intent = getIntent();
+
+        if (intent.hasExtra("tripCode")) {
+            tripCode = intent.getStringExtra("tripCode");
+        }
 
         db = FirebaseFirestore.getInstance();
+        currentUserId = FirebaseAuth.getInstance().getUid();
 
+        setScoreMultipliers();
+        loadScores();
 
     }
 
@@ -117,6 +130,7 @@ public class LicensePlateGame extends AppCompatActivity {
                                     break;
                             }
                             Toast.makeText(LicensePlateGame.this, "New score: " + score, Toast.LENGTH_LONG).show();
+                            updateScoreInFirebase();
                         } catch(NullPointerException e) {
                             multiplier = 0;
                             Log.w("Score Multiplier", "Null Pointer", e.fillInStackTrace());
@@ -173,5 +187,43 @@ public class LicensePlateGame extends AppCompatActivity {
 //     * multipliers based on that. Currently, it just sets the default score multipliers
             scoreMultipliers.put(statesAlphabetically[i], defaultMultipliers[i]);
         }
+    }
+
+    /**
+     * Retrieves user's trip score from firebase
+     * and sets button visibility if state clicked
+     */
+    public void loadScores() {
+        DocumentReference dr = db.collection("trips").document(tripCode);
+        dr.get().addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
+            @Override
+            public void onSuccess(DocumentSnapshot documentSnapshot) {
+                if (documentSnapshot.exists()) {
+//                    documentSnapshot.get("tripScores");
+
+                    Map<String, Object> nestedMap = (Map<String, Object>) documentSnapshot.get("tripScores");
+                    Long longScore = (Long) nestedMap.get(currentUserId);
+                    score = longScore.intValue();
+                    Toast.makeText(LicensePlateGame.this, "Starting score: " + score, Toast.LENGTH_LONG).show();
+
+                } else {
+                    Log.d("FirestoreData", "No such trip document");
+                }
+            }
+        }).addOnFailureListener(new OnFailureListener() {
+            @Override
+            public void onFailure(@NonNull Exception e) {
+                Log.w("FirestoreData", "Error getting trip document", e);
+            }
+        });
+
+    }
+
+    /**
+     * Sends updated score to firebase
+     */
+    public void updateScoreInFirebase() {
+        DocumentReference docRef = db.collection("trips").document(tripCode);
+        docRef.update("tripScores." + currentUserId, score);
     }
 }

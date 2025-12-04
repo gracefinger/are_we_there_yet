@@ -2,7 +2,6 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="dark_green">#013220</color>
     <color name="btn_unenabled">#C4A484</color>
     <color name="btn_enabled">#ABCDEF</color>
     <color name="blue">#FF0000FF</color>
