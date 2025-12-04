@@ -85,7 +85,9 @@ public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> 
     }
 
     public void setGuesses(List<Guess> list){
+        guesses.clear();
         this.guesses = list;
+        notifyDataSetChanged();
     }
 
     public void addItem(Guess guess) {

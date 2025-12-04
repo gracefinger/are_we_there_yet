@@ -35,6 +35,10 @@ public class Round {
         roundRef.update("color", color);
     }
 
+    public String getColor() {
+        return color;
+    }
+
     public void addGuess(Guess guess) {
         guesses.add(guess);
         Map<String, Object> data = new HashMap<>();

@@ -13,8 +13,10 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.arewethereyet.MainActivity;
 import com.example.arewethereyet.R;
 import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.DocumentChange;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
@@ -28,25 +30,13 @@ public class ISpySpyActivity extends AppCompatActivity {
     private Spinner colorSpinner;
     private RecyclerView recyclerView;
     private GuessAdapter adapter;
-
+    private ISpyGameController game;
     private static FirebaseFirestore FIRESTORE;
-    private DocumentReference gameRef;
     private CollectionReference guessesRef;
-
+    private DocumentReference roundRef;
+    private DocumentReference gameRef;
     private Button goToGuessBtn;
     private List<Guess> guesses;
-
-    private void onGuessClick(Guess guess){
-        // increase this guess's player's score
-        FIRESTORE.collection("users").document("test").update("globalScore", FieldValue.increment(1));
-        // TODO: update user's score in UI
-//        int currScore = Integer.parseInt(currentScore.getText().toString());
-//        currScore++;
-//        currentScore.setText(Integer.toString(currScore));
-        // TODO: switch to a new user as the spy
-        // TODO: make this user into a guesser
-        // TODO: update game state (null color and update current spy)
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,27 +49,20 @@ public class ISpySpyActivity extends AppCompatActivity {
         }
 
         Intent intent = getIntent();
-        String docID = intent.getStringExtra("docID");
+        String game_id = intent.getStringExtra("game_id");
+        String round_id = intent.getStringExtra("round_id");
+        String trip_id = intent.getStringExtra("trip_id");
 
-        if (docID != null) {
-            gameRef = FIRESTORE.collection("i_spy_games").document(docID);
-            guessesRef = gameRef.collection("guesses");
+        if (game_id == null || round_id == null || trip_id == null) {
+            Log.d("Intent Extra", "One or more Extras are null");
+            return;
         }
-
+        game = new ISpyGameController(game_id, trip_id);
+        gameRef = FIRESTORE.collection("i_spy_games").document(game_id);
+        roundRef = FIRESTORE.collection("i_spy_games").document(game_id).collection("rounds").document(round_id);
+        guessesRef = FIRESTORE.collection("i_spy_games").document(game_id).collection("rounds").document(round_id).collection("guesses");
         goToGuessBtn = findViewById(R.id.guess_screen_button);
-
         recyclerView = findViewById(R.id.recycler_guesses);
-
-        guessesRef.addSnapshotListener((value, error) -> {
-            if (error != null) return;
-            ArrayList<Guess> newGuesses = new ArrayList<Guess>();
-            for (DocumentSnapshot doc : value.getDocuments()) {
-                Guess curr = new Guess(doc.getString("guess"), doc.getString("playerName"));
-                newGuesses.add(curr);
-            }
-            adapter.setGuesses(newGuesses);
-            adapter.notifyDataSetChanged();
-        });
 
         guesses = new ArrayList<>();
         adapter = new GuessAdapter(this::onGuessClick, guesses);
@@ -132,13 +115,7 @@ public class ISpySpyActivity extends AppCompatActivity {
                             break;
                     }
                     colorSpinner.setBackgroundColor(getResources().getColor(colorResId));
-                    gameRef.update("current_color", selected)
-                            .addOnSuccessListener(aVoid -> {
-                                Log.d("Firestore", "Color updated to " + selected);
-                            })
-                            .addOnFailureListener(e -> {
-                                Log.w("Firestore", "Error updating color", e);
-                            });
+                    game.setCurrRoundColor(selected);
                 }
             }
 
@@ -157,20 +134,107 @@ public class ISpySpyActivity extends AppCompatActivity {
             }
         });
 
-        /*
-        FirebaseFirestore db = FirebaseFirestore.getInstance();
-        CollectionReference itemsRef = db.collection("items");
-
-        // Listen for updates in ActivityA
-        itemsRef.addSnapshotListener((value, error) -> {
-            if (error != null) return;
-            List<String> newItems = new ArrayList<>();
-            for (DocumentSnapshot doc : value.getDocuments()) {
-                newItems.add(doc.getString("name"));
+        // Guesses Update Listener
+        guessesRef.addSnapshotListener((querySnapshot, e) -> {
+            if (e != null) {
+                Log.w("Firestore", "Listen failed.", e);
+                return;
             }
-            adapter.setData(newItems);
-            adapter.notifyDataSetChanged();
+            if (querySnapshot != null) {
+                for (DocumentChange dc : querySnapshot.getDocumentChanges()) {
+                    switch (dc.getType()) {
+                        case ADDED:
+                            Log.d("Firestore", "New guess: " + dc.getDocument().getData());
+                            break;
+                        case MODIFIED:
+                            Log.d("Firestore", "Updated guess: " + dc.getDocument().getData());
+                            break;
+                        case REMOVED:
+                            Log.d("Firestore", "Removed guess: " + dc.getDocument().getId());
+                            break;
+                    }
+                }
+                // Update your RecyclerView or UI using querySnapshot.getDocuments()
+                updateRecyclerView(querySnapshot.getDocuments());
+            }
         });
-         */
+
+        // Round Active Update Listener
+        roundRef.addSnapshotListener((documentSnapshot, e) -> {
+            if (e != null) {
+                Log.w("Firestore", "Round listen failed.", e);
+                return;
+            }
+            if (documentSnapshot != null && documentSnapshot.exists()) {
+                Log.d("Firestore", "Current round data: " + documentSnapshot.getData());
+                // Check if the 'spyHasChosen' field (or similar) is true
+                // This indicates the spy has picked a color and the round has started for guessers
+                Boolean spyHasChosen = documentSnapshot.getBoolean("spyHasChosen");
+                if (spyHasChosen != null && spyHasChosen) {
+                    // The spy has chosen, so this screen is done. Switch to the guesser's view.
+                    Intent intent_to_guess = new Intent(ISpySpyActivity.this, ISpyGuessActivity.class);
+                    // Pass all necessary IDs to the next activity
+                    intent_to_guess.putExtra("game_id", game_id);
+                    intent_to_guess.putExtra("round_id", round_id);
+                    intent_to_guess.putExtra("trip_id", trip_id);
+                    // TODO: Pass the current user's actual player name/ID
+                    intent_to_guess.putExtra("playerName", "temp_player_name");
+                    startActivity(intent_to_guess);
+                    finish(); // Close the Spy activity
+                }
+            }
+        });
+
+        // Game Active Update Listener
+        gameRef.addSnapshotListener((documentSnapshot, e) -> {
+            if (e != null) {
+                Log.w("Firestore", "Game listen failed.", e);
+                return;
+            }
+            if (documentSnapshot != null && documentSnapshot.exists()) {
+                Log.d("Firestore", "Current game data: " + documentSnapshot.getData());
+                // Check if the 'isActive' field exists and is false
+                Boolean isActive = documentSnapshot.getBoolean("isActive");
+                if (isActive != null && !isActive) {
+                    // The game is over, navigate to the scoreboard or results activity
+                    // Make sure you have an ISpyGameOverActivity or similar
+                    Intent intent_game_over = new Intent(ISpySpyActivity.this, MainActivity.class);
+                    // Pass necessary data to the next activity, like game ID or trip ID
+                    intent_game_over.putExtra("game_id", game_id);
+                    intent_game_over.putExtra("trip_id", trip_id);
+                    // Add flags to clear the back stack so the user can't navigate back to the finished game
+                    intent_game_over.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent_game_over);
+                    finish(); // End the current activity
+                }
+            } else {
+                Log.d("Firestore", "Current data: null");
+            }
+        });
+    }
+
+    private void updateRecyclerView(List<DocumentSnapshot> documents) {
+        // A new list to hold the Guess objects
+        ArrayList<Guess> newGuesses = new ArrayList<>();
+        // Loop through each document returned from Firestore
+        for (DocumentSnapshot doc : documents) {
+            if (doc.exists()) {
+                // Create a new Guess object from the document data
+                // It's safer to use doc.toObject for cleaner code
+                Guess guess = doc.toObject(Guess.class);
+                if (guess != null) {
+                    newGuesses.add(guess);
+                }
+            }
+        }
+        // Update the adapter with the new list of guesses
+        adapter.setGuesses(newGuesses);
+    }
+
+    private void onGuessClick(Guess guess){
+        // increase this guess's player's scores (global, trip, and game)
+        game.increasePlayerScore(guess.getUserID());
+        // go to next round
+        game.endRound();
     }
 }

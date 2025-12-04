@@ -42,4 +42,6 @@ public class User {
     public String getUsername() {
         return username;
     }
+
+    public String getUser_id() { return user_id; }
 }

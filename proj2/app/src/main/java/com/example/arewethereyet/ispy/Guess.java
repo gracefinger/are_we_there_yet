@@ -8,6 +8,8 @@ public class Guess {
     private String playerName;
     private User user;
 
+    public Guess() {}
+
     public Guess(String guess, String playerName) {
         this.guess = guess;
         this.playerName = playerName;
@@ -20,4 +22,6 @@ public class Guess {
     public String getGuess() {
         return guess;
     }
+
+    public String getUserID() { return user.getUser_id(); }
 }
