@@ -23,6 +23,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.QuerySnapshot;
 
 
@@ -34,6 +35,9 @@ public class LicensePlateGame extends AppCompatActivity {
     private String tripCode;
 
     private HashMap<String, Integer> scoreMultipliers;
+
+    private EditText otherPlate;
+    private TextView plateView;
 
     private final String[] statesAlphabetically = {"Alabama", "Alaska", "Arizona", "Arkansas", "California",
     "Colorado", "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana",
@@ -64,11 +68,15 @@ public class LicensePlateGame extends AppCompatActivity {
             tripCode = intent.getStringExtra("tripCode");
         }
 
+        otherPlate = findViewById(R.id.enter_plate);
+        plateView = findViewById(R.id.plate_view);
+
         db = FirebaseFirestore.getInstance();
         currentUserId = FirebaseAuth.getInstance().getUid();
 
         setScoreMultipliers();
-        loadScores();
+        setStateVisibilities();
+        loadTripScore();
 
     }
 
@@ -85,14 +93,15 @@ public class LicensePlateGame extends AppCompatActivity {
     }
 
     public void onOtherClick(View view) {
-        EditText otherPlate = findViewById(R.id.enter_plate);
         String plate = otherPlate.getText().toString();
-        TextView plateView = findViewById(R.id.plate_view);
-        String newText = plateView.getText().toString() + plate + ", ";
-        plateView.setText(newText);
-        Timestamp timestamp = Timestamp.now();
-        registerClick(plate, timestamp);
-        updateScore(plate, timestamp);
+        String oldText = plateView.getText().toString();
+        if(!oldText.contains(plate)) {
+            String newText = oldText + plate + ", ";
+            plateView.setText(newText);
+            Timestamp timestamp = Timestamp.now();
+            registerClick(plate, timestamp);
+            updateScore(plate, timestamp);
+        }
     }
 
     /**
@@ -105,6 +114,7 @@ public class LicensePlateGame extends AppCompatActivity {
      */
     public void updateScore(String state, Timestamp timestamp) {
         db.collection("state_clicks")
+                .whereEqualTo("tripCode", tripCode)
                 .whereEqualTo("state", state)
                 .whereLessThan("timestamp", timestamp)
                 .get()
@@ -158,6 +168,8 @@ public class LicensePlateGame extends AppCompatActivity {
         Map<String, Object> data = new HashMap<>();
         data.put("state", state);
         data.put("timestamp", timestamp);
+        data.put("player", currentUserId);
+        data.put("tripCode", tripCode);
 
         db.collection("state_clicks")
                 .add(data)
@@ -191,16 +203,13 @@ public class LicensePlateGame extends AppCompatActivity {
 
     /**
      * Retrieves user's trip score from firebase
-     * and sets button visibility if state clicked
      */
-    public void loadScores() {
+    public void loadTripScore() {
         DocumentReference dr = db.collection("trips").document(tripCode);
         dr.get().addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
             @Override
             public void onSuccess(DocumentSnapshot documentSnapshot) {
                 if (documentSnapshot.exists()) {
-//                    documentSnapshot.get("tripScores");
-
                     Map<String, Object> nestedMap = (Map<String, Object>) documentSnapshot.get("tripScores");
                     Long longScore = (Long) nestedMap.get(currentUserId);
                     score = longScore.intValue();
@@ -225,5 +234,43 @@ public class LicensePlateGame extends AppCompatActivity {
     public void updateScoreInFirebase() {
         DocumentReference docRef = db.collection("trips").document(tripCode);
         docRef.update("tripScores." + currentUserId, score);
+    }
+
+    /**
+     * Sets visibilities of state buttons upon game load
+     */
+    public void setStateVisibilities() {
+
+        db.collection("state_clicks")
+                .whereEqualTo("tripCode", tripCode)
+                .whereEqualTo("player", currentUserId)
+                .get()
+                .addOnSuccessListener(new OnSuccessListener<QuerySnapshot>() {
+                    @Override
+                    public void onSuccess(QuerySnapshot queryDocumentSnapshots) {
+
+                        for (DocumentSnapshot document : queryDocumentSnapshots.getDocuments()) {
+                            String stateName = (String) document.get("state");
+                            String newstateName = stateName.toLowerCase();
+                            newstateName = newstateName.replace(" ", "_");
+                            int resId = getResources().getIdentifier(newstateName, "id", getPackageName());
+                            if(resId != 0) {
+                                Button b = findViewById(resId);
+                                b.setVisibility(View.INVISIBLE);
+                            } else {
+                                String newText = plateView.getText().toString() + stateName + ", ";
+                                plateView.setText(newText);
+                            }
+                        }
+
+                    }
+                })
+                .addOnFailureListener(new OnFailureListener() {
+                    @Override
+                    public void onFailure(@NonNull Exception e) {
+
+                        Log.e("Load States", "Firebase error", e.fillInStackTrace());
+                    }
+                });
     }
 }
