@@ -44,6 +44,52 @@ public class ISpyGameController {
 
     private void initializeNewGame() {
         tripRef.get().addOnSuccessListener(tripSnapshot -> {
+            if (!tripSnapshot.exists()) {
+                Log.e("Firestore", "Cannot create game: Trip document " + tripId + " does not exist.");
+                return;
+            }
+            List<String> playerIDs = (List<String>) tripSnapshot.get("members");
+            if (playerIDs == null || playerIDs.isEmpty()) {
+                Log.e("Firestore", "Cannot create game: No players found in trip document.");
+                return;
+            }
+            com.google.firebase.firestore.WriteBatch batch = FIRESTORE.batch();
+
+            // Prepare data for the new game document
+            Map<String, Object> gamePlayerScores = new HashMap<>();
+            ArrayList<String> roundOrder = new ArrayList<>();
+
+            for (String playerID : playerIDs) {
+                gamePlayerScores.put(playerID, 0); // Initialize game score to 0
+                DocumentReference roundRef = roundsCollectionRef.document();
+                roundOrder.add(roundRef.getId()); // Add the new round's ID to our order list
+
+                // Define the data for this new round document
+                Map<String, Object> roundData = new HashMap<>();
+                roundData.put("spy", playerID);
+                roundData.put("spyHasChosen", false);
+                roundData.put("color", "");
+                batch.set(roundRef, roundData);
+            }
+            Map<String, Object> gameData = new HashMap<>();
+            gameData.put("isActive", true);
+            gameData.put("players", playerIDs);
+            gameData.put("playerScores", gamePlayerScores);
+            gameData.put("trip_id", this.tripId);
+            gameData.put("roundOrder", roundOrder); // The list of all round IDs in sequence
+            gameData.put("currentRoundId", roundOrder.get(0)); // The ID of the FIRST round
+            batch.set(gameRef, gameData);
+
+            batch.commit()
+                    .addOnSuccessListener(aVoid -> Log.d("Game", "SUCCESS: Game document and all rounds created via batch write."))
+                    .addOnFailureListener(e -> Log.e("Firestore", "CRITICAL: Failed to commit game creation batch.", e));
+
+        }).addOnFailureListener(e -> Log.e("Firestore", "Trip fetch error during game creation", e));
+    }
+
+
+    /*private void initializeNewGame() {
+        tripRef.get().addOnSuccessListener(tripSnapshot -> {
             List<String> playerIDs = (List<String>) tripSnapshot.get("members");
             if (playerIDs == null || playerIDs.isEmpty()) {
                 Log.e("Firestore", "Cannot create game: No players found in trip document.");

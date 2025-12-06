@@ -12,12 +12,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.arewethereyet.ispy.ISpyGameController;
+import com.example.arewethereyet.ispy.ISpyGuessActivity;
+import com.example.arewethereyet.ispy.ISpySpyActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 public class TripMenuActivity extends AppCompatActivity {
 
@@ -110,12 +114,13 @@ public class TripMenuActivity extends AppCompatActivity {
             intent.putExtra("tripCode", tripCode);
             startActivity(intent);
         });
-//
-//        iSpyGameButton.setOnClickListener(v -> {
-//            Intent intent = new Intent(this, ISpyGameActivity.class);
-//            intent.putExtra("tripCode", tripCode);
-//            startActivityForResult(intent, 0);
-//        });
+
+        iSpyGameButton.setOnClickListener(v -> {
+            Toast.makeText(this, "Starting I Spy game...", Toast.LENGTH_SHORT).show();
+            String game_id = generateISpyGameCode();
+            ISpyGameController game = new ISpyGameController(game_id, tripCode);
+            checkIfGameIsReady(game_id);
+        });
 
         viewLeaderboardButton.setOnClickListener(v -> {
             Intent intent = new Intent(this, LeaderboardActivity.class);
@@ -136,6 +141,44 @@ public class TripMenuActivity extends AppCompatActivity {
                 Toast.makeText(this, "You earned " + pointsEarned + " points!", Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    private String generateISpyGameCode() {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        StringBuilder code = new StringBuilder();
+        Random random = new Random();
+        for (int i = 0; i < 10; i++) {
+            code.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return code.toString();
+    }
+
+    private void checkIfGameIsReady(String gameId) {
+        FirebaseFirestore.getInstance()
+                .collection("i_spy_games")
+                .document(gameId)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists() && documentSnapshot.contains("roundOrder")) {
+                        Log.d("TripMenuActivity", "Game document is ready. Starting ISpy.");
+                        // Check if user is the spy or guesser
+                        Intent intent = new Intent(this, ISpyGuessActivity.class);
+                        intent.putExtra("game_id", gameId);
+                        intent.putExtra("trip_id", tripCode);
+                        startActivity(intent);
+                    } else {
+                        // If not ready, wait a moment and check again (polling)
+                        Log.d("TripMenuActivity", "Game not ready yet, checking again...");
+                        new android.os.Handler().postDelayed(
+                                () -> checkIfGameIsReady(gameId),
+                                500 // Wait 500 milliseconds before the next check
+                        );
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("TripMenuActivity", "Failed to check for game document.", e);
+                    Toast.makeText(this, "Error starting game. Please try again.", Toast.LENGTH_SHORT).show();
+                });
     }
 
     private void initMembersRecycler() {
