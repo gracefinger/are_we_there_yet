@@ -1,6 +1,662 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/dark_green">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/scroll_view"
+        app:layout_constraintTop_toTopOf="parent"
+        >
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+        <Button
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="25dp"
+            android:textColor="@color/black"
+            android:fontFamily="serif"
+            android:textStyle="bold"
+            android:id="@+id/alabama"
+            android:backgroundTint="@color/btn_unenabled"
+            android:text="Alabama"
+            android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/alaska"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Alaska"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/arizona"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Arizona"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/arkansas"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Arkansas"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/california"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="California"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/colorado"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Colorado"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/connecticut"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Connecticut"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/delaware"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Delaware"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/florida"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Florida"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/georgia"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Georgia"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/hawaii"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Hawaii"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/idaho"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Idaho"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/illinois"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Illinois"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/indiana"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Indiana"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/iowa"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Iowa"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/kansas"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Kansas"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/kentucky"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Kentucky"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/louisiana"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Louisiana"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/maine"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Maine"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/maryland"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Maryland"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/massachusetts"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Massachusetts"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/michigan"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Michigan"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/minnesota"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Minnesota"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/mississippi"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Mississippi"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/missouri"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Missouri"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/montana"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Montana"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/nebraska"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Nebraska"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/nevada"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Nevada"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/new_hampshire"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="New Hampshire"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/new_jersey"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="New Jersey"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/new_mexico"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="New Mexico"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/new_york"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="New York"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/north_carolina"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="North Carolina"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/north_dakota"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="North Dakota"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/ohio"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Ohio"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/oklahoma"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Oklahoma"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/oregon"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Oregon"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/pennsylvania"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Pennsylvania"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/rhode_island"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Rhode Island"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/south_carolina"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="South Carolina"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/south_dakota"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="South Dakota"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/tennessee"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Tennessee"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/texas"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Texas"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/utah"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Utah"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/vermont"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Vermont"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/virginia"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Virginia"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/washington"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Washington"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/west_virginia"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="West Virginia"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/wisconsin"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Wisconsin"
+                android:onClick="onStateClick"/>
+
+            <Button
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="25dp"
+                android:textColor="@color/black"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:id="@+id/wyoming"
+                android:backgroundTint="@color/btn_unenabled"
+                android:text="Wyoming"
+                android:onClick="onStateClick"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/plate_view"
+                android:textColor="@color/white"
+                android:textSize="20dp"
+                android:text=""/>
+
+
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/enter_plate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingRight="5dp"
+                android:textSize="20dp"
+                android:textColor="@color/white"
+                android:textColorHint="@color/white"
+                android:fontFamily="serif"
+                android:hint="Enter Other Liscense Plate"/>
+
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:id="@+id/plate_submit"
+                android:text="Submit"
+                android:fontFamily="serif"
+                android:textColor="@color/black"
+                android:backgroundTint="@color/btn_unenabled"
+                android:onClick="onOtherClick"/>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
+
 
 </androidx.constraintlayout.widget.ConstraintLayout>

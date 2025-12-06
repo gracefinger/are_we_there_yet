@@ -2,7 +2,9 @@ package com.example.arewethereyet;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
+import android.widget.Toast;
+import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -19,6 +21,9 @@ import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
 
+    private Button loginButton, signUpButton;
+    private TextView appTitle;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -30,49 +35,19 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-//        Intent intent = new Intent(MainActivity.this, ISpyGuessActivity.class);
-//        intent.putExtra("game_id", "testOneBillion");
-//        intent.putExtra("trip_id", "AEMZK8");
-//        startActivity(intent);
+        loginButton = findViewById(R.id.loginButton);
+        signUpButton = findViewById(R.id.signUpButton);
+        appTitle = findViewById(R.id.appTitleTextView);
 
-        String gameId = "TEST200";
-        String tripId = "AEMZK8";
+        loginButton.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, LoginActivity.class);
+            startActivity(intent);
+        });
 
-        // 1. Instantiate the controller. This will trigger its internal
-        //    check-or-create logic asynchronously.
-        //    (You don't need to hold a reference to it here).
-        new ISpyGameController(gameId, tripId);
+        signUpButton.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, SignupActivity.class);
+            startActivity(intent);
+        });
 
-        // 2. Attach a ONE-TIME listener to the game document. This listener will
-        //    wait for the document to actually exist before starting the next activity.
-        FirebaseFirestore.getInstance()
-                .collection("i_spy_games")
-                .document(gameId)
-                .addSnapshotListener((snapshot, e) -> {
-                    if (e != null) {
-                        Log.e("MainActivity", "Listen failed.", e);
-                        return;
-                    }
-
-                    // 3. Check if the snapshot is valid and the document now exists.
-                    // The `roundOrder` field is a good indicator that initialization is complete.
-                    if (snapshot != null && snapshot.exists() && snapshot.contains("roundOrder")) {
-                        Log.d("MainActivity", "Game document is ready. Starting ISpyGuessActivity.");
-
-                        // 4. NOW it's safe to start the activity.
-                        Intent intent = new Intent(MainActivity.this, ISpySpyActivity.class);
-                        intent.putExtra("game_id", gameId);
-                        intent.putExtra("trip_id", tripId);
-
-                        // Use a flag to prevent launching multiple times if the listener fires again
-                        // before the activity is destroyed.
-                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-
-                        startActivity(intent);
-
-                        // Since we're done, finish MainActivity so you can't go back to it.
-                        //finish();
-                    }
-                });
     }
 }
