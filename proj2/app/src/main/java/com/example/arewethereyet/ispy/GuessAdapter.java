@@ -69,7 +69,7 @@ public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> 
     public void onBindViewHolder(ViewHolder viewHolder, final int position) {
         // Get element from your dataset at this position and replace the
         // contents of the view with that element
-        viewHolder.getPlayerName().setText(guesses.get(position).getPlayerName());
+        viewHolder.getPlayerName().setText(guesses.get(position).getUserName());
         viewHolder.getGuessButton().setText(guesses.get(position).getGuess());
         viewHolder.getGuessButton().setOnClickListener(v -> {
             if (onGuessClickListener != null) {
@@ -84,9 +84,9 @@ public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> 
         return guesses.size();
     }
 
-    public void setGuesses(List<Guess> list){
-        guesses.clear();
-        this.guesses = list;
+    public void setGuesses(List<Guess> newList) {
+        this.guesses.clear();           // <-- Clear the EXISTING list
+        this.guesses.addAll(newList);   // <-- Add all items from the new list into it
         notifyDataSetChanged();
     }
 

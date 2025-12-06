@@ -1,27 +1,30 @@
 package com.example.arewethereyet.ispy;
 
-import com.example.arewethereyet.User;
+
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class Guess {
-    private String guess_id;
+    private String userName;
     private String guess;
-    private String playerName;
-    private User user;
+    private String playerID;
 
     public Guess() {}
 
-    public Guess(String guess, String playerName) {
+    public Guess(String guess, String playerID, String userName) {
         this.guess = guess;
-        this.playerName = playerName;
+        this.playerID = playerID;
+        this.userName = userName;
     }
 
-    public String getPlayerName() {
-        return playerName;
+    public String getPlayerID() {
+        return playerID;
     }
 
     public String getGuess() {
         return guess;
     }
 
-    public String getUserID() { return user.getUser_id(); }
+    public String getUserName(){
+        return userName;
+    }
 }

@@ -2,153 +2,150 @@ package com.example.arewethereyet.ispy;
 
 import android.util.Log;
 
-import androidx.annotation.NonNull;
-
-import com.example.arewethereyet.User;
 import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
-import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
-
-import com.google.android.gms.tasks.OnFailureListener;
-import com.google.android.gms.tasks.OnSuccessListener;
-
-import org.w3c.dom.Document;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class ISpyGameController {
     private FirebaseFirestore FIRESTORE;
-    private String game_id;
-    private ArrayList<Round> rounds;
-    private boolean isActive;
-    private ArrayList<User> players;
-    private int currRoundId;
+    private String gameId;
+    private String tripId;
     private DocumentReference gameRef;
     private CollectionReference roundsCollectionRef;
-    private String trip_id;
     private DocumentReference tripRef;
 
     public ISpyGameController(String game_id, String trip_id) {
         FIRESTORE = FirebaseFirestore.getInstance();
-        gameRef = FIRESTORE.collection("i_spy_games").document(game_id);
-        tripRef = FIRESTORE.collection("trips").document(trip_id);
-        this.game_id = game_id;
-        this.trip_id = trip_id;
-        rounds = new ArrayList<>();
-        players = new ArrayList<>();
-        tripRef.get()
-                .addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
-                    @Override
-                    public void onSuccess(DocumentSnapshot documentSnapshot) {
-                        List<String> playerIDs = (List<String>) documentSnapshot.get("members");
-                        if (playerIDs == null || playerIDs.isEmpty()) {
-                            Log.d("Firestore", "No players field found");
-                            return;
-                        }
-                        // counter to know when all players are fetched
-                        AtomicInteger remaining = new AtomicInteger(playerIDs.size());
-                        for (String playerID : playerIDs) {
-                            // TODO: add playerScores map
+        this.gameId = game_id;
+        this.tripId = trip_id;
+        this.gameRef = FIRESTORE.collection("i_spy_games").document(game_id);
+        this.tripRef = FIRESTORE.collection("trips").document(trip_id);
+        this.roundsCollectionRef = gameRef.collection("rounds");
 
-
-                            FIRESTORE.collection("users").document(playerID).get()
-                                    .addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
-                                        @Override
-                                        public void onSuccess(DocumentSnapshot userSnap) {
-                                            String username = userSnap.getString("username");
-                                            int globalScore = userSnap.getDouble("globalScore").intValue();
-                                            players.add(new User(playerID, username, globalScore));
-                                            // When all players fetched
-                                            if (remaining.decrementAndGet() == 0) {
-                                                // Add game document values - TODO: CHECK THIS
-                                                Map<String, Object> dataMap = new HashMap<>();
-                                                dataMap.put("isActive", isActive);
-                                                dataMap.put("players", players);
-                                                dataMap.put("currRoundId", currRoundId);
-                                                gameRef.update(dataMap);
-                                                roundsCollectionRef = gameRef.collection("rounds");
-                                                // Create rounds for each player
-                                                for (User player : players) {
-                                                    DocumentReference roundRef = roundsCollectionRef.document();
-                                                    Map<String, Object> data = new HashMap<>();
-                                                    data.put("spy", player);
-                                                    data.put("isActive", false);
-                                                    data.put("color", null);
-                                                    roundRef.update(data);
-                                                    CollectionReference guessesRef = roundRef.collection("guesses");
-                                                    rounds.add(new Round(player, guessesRef, roundRef));
-                                                }
-                                                isActive = true;
-                                                currRoundId = -1;
-                                                Log.d("Game", "Game fully initialized with " + players.size() + " players.");
-                                            }
-                                        }
-                                    })
-                                    .addOnFailureListener(new OnFailureListener() {
-                                        @Override
-                                        public void onFailure(@NonNull Exception e) {
-                                            Log.e("Firestore", "User fetch error", e);
-                                        }
-                                    });
-                        }
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception e) {
-                        Log.e("Firestore", "Trip fetch error", e);
-                    }
-                });
+        // Check if the game document exists. If not, create it.
+        gameRef.get().addOnSuccessListener(documentSnapshot -> {
+            if (documentSnapshot.exists()) {
+                Log.d("Firestore", "Game document " + game_id + " already exists. Joining game.");
+                // Game exists, do nothing. The controller is ready.
+            } else {
+                Log.d("Firestore", "Game document " + game_id + " does not exist. Creating new game.");
+                initializeNewGame(); // Call the creator method
+            }
+        }).addOnFailureListener(e -> {
+            Log.e("Firestore", "Failed to check for game existence. This is a critical error.", e);
+        });
     }
 
-    public int getCurrRoundID() {
-        return currRoundId;
+    private void initializeNewGame() {
+        tripRef.get().addOnSuccessListener(tripSnapshot -> {
+            List<String> playerIDs = (List<String>) tripSnapshot.get("members");
+            if (playerIDs == null || playerIDs.isEmpty()) {
+                Log.e("Firestore", "Cannot create game: No players found in trip document.");
+                return;
+            }
+
+            // Prepare data for the new game document
+            Map<String, Object> gamePlayerScores = new HashMap<>();
+            ArrayList<String> roundOrder = new ArrayList<>();
+
+            for (String playerID : playerIDs) {
+                gamePlayerScores.put(playerID, 0); // Initialize game score to 0
+                // For each player, create a round document where they are the spy
+                DocumentReference roundRef = roundsCollectionRef.document();
+                roundOrder.add(roundRef.getId()); // Add the new round's ID to our order list
+
+                Map<String, Object> roundData = new HashMap<>();
+                roundData.put("spy", playerID);
+                roundData.put("spyHasChosen", false);
+                roundData.put("color", "");
+                roundRef.set(roundData); // Create the round document
+            }
+
+            // Now, create the main game document
+            Map<String, Object> gameData = new HashMap<>();
+            gameData.put("isActive", true);
+            gameData.put("players", playerIDs);
+            gameData.put("playerScores", gamePlayerScores);
+            gameData.put("trip_id", this.tripId);
+            gameData.put("roundOrder", roundOrder); // The list of all round IDs in sequence
+            gameData.put("currentRoundId", roundOrder.get(0)); // The ID of the FIRST round
+
+            gameRef.set(gameData)
+                    .addOnSuccessListener(aVoid -> Log.d("Game", "Game document and all rounds created successfully."))
+                    .addOnFailureListener(e -> Log.e("Firestore", "CRITICAL: Failed to create game document", e));
+
+        }).addOnFailureListener(e -> Log.e("Firestore", "Trip fetch error during game creation", e));
     }
 
-    public Round getRound(int id){
-        return rounds.get(id);
+    /**
+     * This method advances the game to the next round. It should be called when a guess is correct.
+     * It reads the current state from Firestore and updates it.
+     */
+    public void advanceToNextRound() {
+        gameRef.get().addOnSuccessListener(gameSnapshot -> {
+            if (!gameSnapshot.exists()) return;
+
+            String currentRoundId = gameSnapshot.getString("currentRoundId");
+            List<String> roundOrder = (List<String>) gameSnapshot.get("roundOrder");
+
+            if (currentRoundId == null || roundOrder == null) return;
+
+            int currentIndex = roundOrder.indexOf(currentRoundId);
+            if (currentIndex != -1 && currentIndex + 1 < roundOrder.size()) {
+                // There is a next round
+                String nextRoundId = roundOrder.get(currentIndex + 1);
+                gameRef.update("currentRoundId", nextRoundId); // Atomically update the current round
+            } else {
+                // This was the last round
+                endGame();
+            }
+        }).addOnFailureListener(e -> Log.e("Firestore", "Could not advance round.", e));
     }
 
-    public void endRound(){
-        rounds.get(currRoundId).setIsActive(false);
-        if (currRoundId < rounds.size()){
-            currRoundId++;
-            startRound();
-        } else {
-            endGame();
-        }
-    }
-
-    private void startRound() {
-        rounds.get(currRoundId).setIsActive(true);
-    }
-
-    public void setCurrRoundColor(String color) {
-        rounds.get(currRoundId).setColor(color);
-    }
-
+    /**
+     * Ends the game by setting its isActive flag to false.
+     */
     private void endGame() {
-        isActive = false;
         gameRef.update("isActive", false);
     }
 
-    public void addGuessToRoundList(Guess guess) {
-        rounds.get(currRoundId).addGuess(guess);
-    }
-
+    /**
+     * Updates the score for a given player across game, trip, and global stats.
+     * @param userID The ID of the player whose score to increase.
+     */
     public void increasePlayerScore(String userID) {
-        // update user global score
-        DocumentReference userRef = FIRESTORE.collection("users").document(userID);
-        userRef.update("globalScore", FieldValue.increment(1));
-        // update user trip score
+        // Update user global score
+        FIRESTORE.collection("users").document(userID).update("globalScore", FieldValue.increment(1));
+        // Update user trip score
         tripRef.update("tripScores." + userID, FieldValue.increment(1));
-        // update user game score
+        // Update user game score
         gameRef.update("playerScores." + userID, FieldValue.increment(1));
     }
+
+    public String getCurrentRound() {
+        AtomicReference<String> result = new AtomicReference<>();
+        gameRef.get()
+                .addOnSuccessListener(gameSnapshot -> {
+                    if (!gameSnapshot.exists()) return;
+                    result.set(gameSnapshot.getString("currentRoundId"));
+                })
+                .addOnFailureListener(e -> Log.e("Firestore", "Could not get current round.", e));
+        return result.get();
+    }
+
+    public void submitGuess(String roundId, Guess guess) {
+        DocumentReference guessRef = roundsCollectionRef.document(roundId).collection("guesses").document();
+        Map<String, Object> guessData = new HashMap<>();
+        guessData.put("user", guess.getPlayerID());
+        guessData.put("guess", guess.getGuess());
+        guessRef.set(guessData);
+        guessRef.update("time", FieldValue.serverTimestamp());
+    }
+
 }
