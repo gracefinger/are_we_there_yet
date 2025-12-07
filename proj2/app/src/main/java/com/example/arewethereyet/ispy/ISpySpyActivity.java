@@ -193,10 +193,11 @@ public class ISpySpyActivity extends AppCompatActivity {
                         ArrayList<Guess> newGuesses = new ArrayList<>();
                         for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
                             if (doc.exists()) {
-                                Guess guess = doc.toObject(Guess.class);
-                                if (guess != null) {
-                                    newGuesses.add(guess);
-                                }
+                                String guessString = doc.getString("guess");
+                                String userID = doc.getString("user");
+                                String userName = doc.getString("userName");
+                                Guess guess = new Guess(guessString, userID, userName);
+                                newGuesses.add(guess);
                             }
                         }
                         adapter.setGuesses(newGuesses); // Update the adapter with the new list

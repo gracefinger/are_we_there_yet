@@ -71,11 +71,11 @@ public class ISpyGuessActivity extends AppCompatActivity {
         gameId = intent.getStringExtra("game_id");
         tripId = intent.getStringExtra("trip_id");
         driverId = intent.getStringExtra("driver_id");
+        currentUserName = intent.getStringExtra("username");
 
         // Use the real user ID from FirebaseAuth
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
-            currentUserName = FirebaseAuth.getInstance().getCurrentUser().getDisplayName();
         } else {
             // This is a fallback for testing. In a real app, you might want to
             // redirect to the login screen if the user is not authenticated.

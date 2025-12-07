@@ -34,6 +34,7 @@ public class TripMenuActivity extends AppCompatActivity {
 
     private FirebaseFirestore db;
     private String currentUserId;
+    private String currentUsername;
     private String tripCode;
     private String leaderId;
     private String driverId;
@@ -50,11 +51,17 @@ public class TripMenuActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
         currentUserId = FirebaseAuth.getInstance().getUid();
         tripCode = getIntent().getStringExtra("tripCode");
-
-        initViews();
-        initMembersRecycler();
-        setupClickListeners();
-        loadTripInfoAndListenForChanges();
+        FirebaseFirestore.getInstance().collection("users").document(currentUserId)
+                        .get()
+                        .addOnSuccessListener(documentSnapshot -> {
+                            if (documentSnapshot.exists()) {
+                                currentUsername = documentSnapshot.getString("username");
+                            }
+                            initViews();
+                            initMembersRecycler();
+                            setupClickListeners();
+                            loadTripInfoAndListenForChanges();
+                        });
     }
 
     private void initViews() {
@@ -181,6 +188,7 @@ public class TripMenuActivity extends AppCompatActivity {
                         intent.putExtra("game_id", gameId);
                         intent.putExtra("trip_id", tripCode);
                         intent.putExtra("driver_id", driverId);
+                        intent.putExtra("username", currentUsername);
                         startActivity(intent);
                     } else {
                         // If not ready, wait a moment and check again (polling)

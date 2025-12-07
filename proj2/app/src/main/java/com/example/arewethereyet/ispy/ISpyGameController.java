@@ -200,6 +200,7 @@ public class ISpyGameController {
                     Map<String, Object> guessData = new HashMap<>();
                     guessData.put("user", guess.getPlayerID());
                     guessData.put("guess", guess.getGuess());
+                    guessData.put("userName", guess.getUserName());
                     guessRef.set(guessData);
                     guessRef.update("time", FieldValue.serverTimestamp());
                 })
