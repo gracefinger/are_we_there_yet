@@ -18,6 +18,7 @@ import com.example.arewethereyet.ispy.ISpySpyActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,7 @@ public class TripMenuActivity extends AppCompatActivity {
 
     private List<User> memberList;
     private MembersAdapter membersAdapter;
+    private ListenerRegistration tripListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,7 +54,7 @@ public class TripMenuActivity extends AppCompatActivity {
         initViews();
         initMembersRecycler();
         setupClickListeners();
-        loadTripInfo();
+        loadTripInfoAndListenForChanges();
     }
 
     private void initViews() {
@@ -117,9 +119,14 @@ public class TripMenuActivity extends AppCompatActivity {
 
         iSpyGameButton.setOnClickListener(v -> {
             Toast.makeText(this, "Starting I Spy game...", Toast.LENGTH_SHORT).show();
+            iSpyGameButton.setEnabled(false);
+            iSpyGameButton.setAlpha(0.5f);
             String game_id = generateISpyGameCode();
-            ISpyGameController game = new ISpyGameController(game_id, tripCode);
-            checkIfGameIsReady(game_id);
+            ISpyGameController game = new ISpyGameController(game_id, tripCode, driverId);
+            db.collection("trips").document(tripCode)
+                    .update("active_game", game_id)
+                    .addOnSuccessListener(aVoid -> Log.d("TripMenuActivity", "Set active_game on trip document."))
+                    .addOnFailureListener(e -> Log.e("TripMenuActivity", "Failed to set active_game.", e));
         });
 
         viewLeaderboardButton.setOnClickListener(v -> {
@@ -161,6 +168,8 @@ public class TripMenuActivity extends AppCompatActivity {
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists() && documentSnapshot.contains("roundOrder")) {
                         Log.d("TripMenuActivity", "Game document is ready. Starting ISpy.");
+                        iSpyGameButton.setEnabled(true);
+                        iSpyGameButton.setAlpha(1.0f);
                         // Check if user is the spy or guesser
                         ArrayList<String> roundOrder = (ArrayList<String>) documentSnapshot.get("roundOrder");
                         Intent intent;
@@ -171,6 +180,7 @@ public class TripMenuActivity extends AppCompatActivity {
                         }
                         intent.putExtra("game_id", gameId);
                         intent.putExtra("trip_id", tripCode);
+                        intent.putExtra("driver_id", driverId);
                         startActivity(intent);
                     } else {
                         // If not ready, wait a moment and check again (polling)
@@ -194,37 +204,52 @@ public class TripMenuActivity extends AppCompatActivity {
         membersRecyclerView.setAdapter(membersAdapter);
     }
 
-    private void loadTripInfo() {
-        db.collection("trips").document(tripCode)
-                .get()
-                .addOnSuccessListener(doc -> {
-                    if (!doc.exists()) return;
-
-                    tripNameTextView.setText(doc.getString("name"));
-                    tripCodeTextView.setText("Trip Code: " + tripCode);
-                    leaderId = doc.getString("leaderId");
-                    driverId = doc.contains("driverId") ? doc.getString("driverId") : leaderId;
-                    leaderTextView.setText("Leader: " + doc.getString("leaderName"));
-                    loadDriverName(driverId);
-
-                    if (!currentUserId.equals(leaderId)) {
-                        changeDriverButton.setEnabled(true);
-                        changeDriverButton.setAlpha(0.5f);
-
-                        endTripButton.setEnabled(false);
-                        endTripButton.setAlpha(0.5f);
+    private void loadTripInfoAndListenForChanges() {
+        if (tripListener != null) {
+            // remove any existing listener
+            tripListener.remove();
+        }
+        tripListener = db.collection("trips").document(tripCode)
+                .addSnapshotListener((snapshot, e) -> {
+                    if (e != null) {
+                        Log.w("TripMenuActivity", "Listen failed.", e);
+                        return;
                     }
+                    if (snapshot != null && snapshot.exists()) {
+                        tripNameTextView.setText(snapshot.getString("name"));
+                        tripCodeTextView.setText("Trip Code: " + tripCode);
+                        leaderId = snapshot.getString("leaderId");
+                        driverId = snapshot.contains("driverId") ? snapshot.getString("driverId") : leaderId;
+                        leaderTextView.setText("Leader: " + snapshot.getString("leaderName"));
+                        loadDriverName(driverId);
 
-                    if (currentUserId.equals(driverId)) {
-                        disableGamesForDriver();
+                        if (!currentUserId.equals(leaderId)) {
+                            changeDriverButton.setEnabled(true);
+                            changeDriverButton.setAlpha(0.5f);
+                            endTripButton.setEnabled(false);
+                            endTripButton.setAlpha(0.5f);
+                        }
+                        if (currentUserId.equals(driverId)) {
+                            disableGamesForDriver();
+                        }
+                        List<String> members = (List<String>) snapshot.get("members");
+                        if (members != null) {
+                            loadMembers(members);
+                        }
+                        if (snapshot.contains("active_game") && snapshot.getString("active_game") != null) {
+                            // Don't let the driver join
+                            if (currentUserId.equals(driverId)) {
+                                return;
+                            }
+                            String gameId = snapshot.getString("active_game");
+                            checkIfGameIsReady(gameId);
+                        }
+                    } else {
+                        Log.d("TripMenuActivity", "Current data: null");
+                        Toast.makeText(this, "This trip no longer exists.", Toast.LENGTH_SHORT).show();
+                        finish();
                     }
-
-                    List<String> members = (List<String>) doc.get("members");
-                    loadMembers(members);
-                })
-                .addOnFailureListener(e ->
-                        Toast.makeText(this, "Failed to load trip info: " + e.getMessage(), Toast.LENGTH_SHORT).show()
-                );
+                });
     }
 
     private void loadDriverName(String driverUid) {
@@ -336,6 +361,14 @@ public class TripMenuActivity extends AppCompatActivity {
         alphabetGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
         licensePlateGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
         iSpyGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (tripListener != null) {
+            tripListener.remove();
+        }
     }
 }
 

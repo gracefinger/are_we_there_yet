@@ -46,6 +46,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
     // Intent data
     private String gameId;
     private String tripId;
+    private String driverId;
     private String currentUserId;
     private String currentUserName;
 
@@ -69,6 +70,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
         Intent intent = getIntent();
         gameId = intent.getStringExtra("game_id");
         tripId = intent.getStringExtra("trip_id");
+        driverId = intent.getStringExtra("driver_id");
 
         // Use the real user ID from FirebaseAuth
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
@@ -88,7 +90,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
         roundsCollectionRef = gameRef.collection("rounds");
 
         // Instantiate the game controller. It handles its own initialization logic.
-        game = new ISpyGameController(gameId, tripId);
+        game = new ISpyGameController(gameId, tripId, driverId);
 
         // This is now the main listener that drives the activity's UI
         attachGameListener();
@@ -207,7 +209,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
         submitGuessBtn.setOnClickListener(v -> {
             String guessText = guessEditText.getText().toString();
             if (!guessText.isEmpty()){
-                game.submitGuess(game.getCurrentRound(), new Guess(guessText, currentUserId, currentUserName));
+                game.submitGuess(new Guess(guessText, currentUserId, currentUserName));
                 Toast.makeText(context, "Guess submitted: " + guessText, Toast.LENGTH_SHORT).show();
                 guessEditText.setText("");
             } else {

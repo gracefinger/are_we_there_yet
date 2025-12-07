@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.arewethereyet.MainActivity;
 import com.example.arewethereyet.R;
+import com.example.arewethereyet.TripMenuActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
@@ -47,12 +48,12 @@ public class ISpySpyActivity extends AppCompatActivity {
 
     // Listener Registrations to prevent memory leaks
     private ListenerRegistration gameListener;
-    private ListenerRegistration roundListener;
     private ListenerRegistration guessesListener;
 
     // Intent data
     private String gameId;
     private String tripId;
+    private String driverId;
     private String currentRoundId; // The ID of the round this activity is responsible for
     private String currentUserId;
 
@@ -69,6 +70,7 @@ public class ISpySpyActivity extends AppCompatActivity {
         Intent intent = getIntent();
         gameId = intent.getStringExtra("game_id");
         tripId = intent.getStringExtra("trip_id");
+        driverId = intent.getStringExtra("driver_id");
 
         // Validate Intent data
         if (gameId == null || tripId == null) {
@@ -92,7 +94,7 @@ public class ISpySpyActivity extends AppCompatActivity {
         gameRef = FIRESTORE.collection("i_spy_games").document(gameId);
 
         // Instantiate the game controller
-        game = new ISpyGameController(gameId, tripId);
+        game = new ISpyGameController(gameId, tripId, driverId);
 
         gameRef.get().addOnSuccessListener(gameSnapshot -> {
             if (gameSnapshot != null && gameSnapshot.exists()) {
@@ -101,7 +103,6 @@ public class ISpySpyActivity extends AppCompatActivity {
                 guessesRef = roundRef.collection("guesses");
                 initializeUI();
                 attachGameListener();
-                attachRoundListener();
                 attachGuessesListener();
             }
         });
@@ -154,7 +155,7 @@ public class ISpySpyActivity extends AppCompatActivity {
     }
 
     /**
-     * Listens to the main game document for game-over events.
+     * Listens to the main game document for game change events.
      */
     private void attachGameListener() {
         if (gameRef == null) return;
@@ -168,34 +169,9 @@ public class ISpySpyActivity extends AppCompatActivity {
                 if (isActive != null && !isActive) {
                     navigateToGameOver();
                 }
-            }
-        });
-    }
-
-    /**
-     * Listens to the current round to see if the spy has already chosen a color.
-     * If so, switches to the guesser's view.
-     */
-    private void attachRoundListener() {
-        if (roundRef == null) return;
-        roundListener = roundRef.addSnapshotListener((roundSnapshot, e) -> {
-            if (e != null) {
-                Log.w(TAG, "Round listen failed.", e);
-                return;
-            }
-            if (roundSnapshot != null && roundSnapshot.exists()) {
-                Boolean spyHasChosen = roundSnapshot.getBoolean("spyHasChosen");
-                if (spyHasChosen != null && spyHasChosen) {
-                    // Once the spy has chosen, their job here is done. Switch to the guesser's view.
-                    Log.d(TAG, "Spy has chosen color. Switching to Guess activity.");
-                    Intent intent_to_guess = new Intent(ISpySpyActivity.this, ISpyGuessActivity.class);
-                    intent_to_guess.putExtra("game_id", gameId);
-                    intent_to_guess.putExtra("trip_id", tripId);
-                    // Clear the activity stack so the user can't navigate back to the spy screen for this round.
-                    intent_to_guess.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent_to_guess);
-                    finish();
-                }
+                currentRoundId = gameSnapshot.getString("currentRoundId");
+                roundRef = gameRef.collection("rounds").document(currentRoundId);
+                guessesRef = roundRef.collection("guesses");
             }
         });
     }
@@ -234,15 +210,14 @@ public class ISpySpyActivity extends AppCompatActivity {
      */
     private void onGuessClick(Guess guess) {
         Log.d(TAG, "Correct guess selected for player: " + guess.getPlayerID());
-        // 1. Increase the score for the winning player.
         game.increasePlayerScore(guess.getPlayerID());
-        // 2. Advance the game to the next round.
         game.advanceToNextRound();
     }
 
     private void navigateToGameOver() {
         Log.d(TAG, "Game is over. Navigating to results/main screen.");
-        Intent intent_game_over = new Intent(ISpySpyActivity.this, MainActivity.class);
+        //TODO: implement a gameOver screen, and then return to TripMenuActivity
+        Intent intent_game_over = new Intent(ISpySpyActivity.this, TripMenuActivity.class);
         intent_game_over.putExtra("game_id", gameId);
         intent_game_over.putExtra("trip_id", tripId);
         intent_game_over.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -255,7 +230,6 @@ public class ISpySpyActivity extends AppCompatActivity {
         super.onStop();
         // Crucially, remove all listeners to prevent memory leaks and background work.
         if (gameListener != null) gameListener.remove();
-        if (roundListener != null) roundListener.remove();
         if (guessesListener != null) guessesListener.remove();
     }
 }

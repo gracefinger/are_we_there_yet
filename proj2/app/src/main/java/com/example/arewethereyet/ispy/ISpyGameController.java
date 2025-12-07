@@ -16,14 +16,16 @@ public class ISpyGameController {
     private FirebaseFirestore FIRESTORE;
     private String gameId;
     private String tripId;
+    private String driverId;
     private DocumentReference gameRef;
     private CollectionReference roundsCollectionRef;
     private DocumentReference tripRef;
 
-    public ISpyGameController(String game_id, String trip_id) {
+    public ISpyGameController(String game_id, String trip_id, String driverId) {
         FIRESTORE = FirebaseFirestore.getInstance();
         this.gameId = game_id;
         this.tripId = trip_id;
+        this.driverId = driverId;
         this.gameRef = FIRESTORE.collection("i_spy_games").document(game_id);
         this.tripRef = FIRESTORE.collection("trips").document(trip_id);
         this.roundsCollectionRef = gameRef.collection("rounds");
@@ -60,6 +62,7 @@ public class ISpyGameController {
             ArrayList<String> roundOrder = new ArrayList<>();
 
             for (String playerID : playerIDs) {
+                if (playerID.equals(driverId)) continue;
                 gamePlayerScores.put(playerID, 0); // Initialize game score to 0
                 DocumentReference roundRef = roundsCollectionRef.document();
                 roundOrder.add(roundRef.getId()); // Add the new round's ID to our order list
@@ -159,6 +162,9 @@ public class ISpyGameController {
      */
     private void endGame() {
         gameRef.update("isActive", false);
+        tripRef.update("active_game", null)
+                .addOnSuccessListener(aVoid -> Log.d("TripMenuActivity", "Cleared active_game from trip."))
+                .addOnFailureListener(e -> Log.e("TripMenuActivity", "Failed to clear active_game.", e));
     }
 
     /**
@@ -185,13 +191,19 @@ public class ISpyGameController {
         return result.get();
     }
 
-    public void submitGuess(String roundId, Guess guess) {
-        DocumentReference guessRef = roundsCollectionRef.document(roundId).collection("guesses").document();
-        Map<String, Object> guessData = new HashMap<>();
-        guessData.put("user", guess.getPlayerID());
-        guessData.put("guess", guess.getGuess());
-        guessRef.set(guessData);
-        guessRef.update("time", FieldValue.serverTimestamp());
+    public void submitGuess(Guess guess) {
+        gameRef.get()
+                .addOnSuccessListener(gameSnapshot -> {
+                    if (!gameSnapshot.exists()) return;
+                    String roundId = gameSnapshot.getString("currentRoundId");
+                    DocumentReference guessRef = roundsCollectionRef.document(roundId).collection("guesses").document();
+                    Map<String, Object> guessData = new HashMap<>();
+                    guessData.put("user", guess.getPlayerID());
+                    guessData.put("guess", guess.getGuess());
+                    guessRef.set(guessData);
+                    guessRef.update("time", FieldValue.serverTimestamp());
+                })
+                .addOnFailureListener(e -> Log.e("Firestore", "Could not get current round.", e));
     }
 
 }
