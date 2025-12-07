@@ -162,7 +162,13 @@ public class TripMenuActivity extends AppCompatActivity {
                     if (documentSnapshot.exists() && documentSnapshot.contains("roundOrder")) {
                         Log.d("TripMenuActivity", "Game document is ready. Starting ISpy.");
                         // Check if user is the spy or guesser
-                        Intent intent = new Intent(this, ISpyGuessActivity.class);
+                        ArrayList<String> roundOrder = (ArrayList<String>) documentSnapshot.get("roundOrder");
+                        Intent intent;
+                        if (roundOrder.get(0).equals(currentUserId)) {
+                            intent = new Intent(this, ISpySpyActivity.class);
+                        } else {
+                            intent = new Intent(this, ISpyGuessActivity.class);
+                        }
                         intent.putExtra("game_id", gameId);
                         intent.putExtra("trip_id", tripCode);
                         startActivity(intent);
