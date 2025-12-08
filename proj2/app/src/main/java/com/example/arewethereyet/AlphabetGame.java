@@ -12,6 +12,10 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.HashSet;
 import java.util.Random;
 
 public class AlphabetGame extends AppCompatActivity {
@@ -23,6 +27,9 @@ public class AlphabetGame extends AppCompatActivity {
 
     private char currentLetter;
     private String longestWord = "";
+
+    // NEW: dictionary set
+    private HashSet<String> dictionary = new HashSet<>();
 
     // Timer setup
     private final int ROUND_INTERVAL = 15_000;
@@ -45,6 +52,9 @@ public class AlphabetGame extends AppCompatActivity {
         lengthText = findViewById(R.id.lengthText);
         roundProgressBar = findViewById(R.id.roundProgressBar);
 
+        // NEW: Load dictionary
+        loadDictionary();
+
         // Initialize
         currentLetter = generateRandomLetter();
         currentLetterText.setText(String.valueOf(currentLetter));
@@ -56,13 +66,31 @@ public class AlphabetGame extends AppCompatActivity {
         startNewRoundTimer();
     }
 
+    private void loadDictionary() {
+        // Loads words.txt from res/raw/words.txt
+        try {
+            InputStream is = getResources().openRawResource(R.raw.words);
+            BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                dictionary.add(line.trim().toLowerCase());
+            }
+
+            reader.close();
+            is.close();
+        } catch (Exception e) {
+            Toast.makeText(this, "ERROR: Couldn't load dictionary", Toast.LENGTH_LONG).show();
+        }
+    }
+
     private char generateRandomLetter() {
         Random random = new Random();
         return (char) ('A' + random.nextInt(26));
     }
 
     public void onSubmitClick(View view) {
-        String enteredWord = wordInput.getText().toString().trim();
+        String enteredWord = wordInput.getText().toString().trim().toLowerCase();
 
         if (enteredWord.isEmpty()) {
             Toast.makeText(this, "Please enter a word.", Toast.LENGTH_SHORT).show();
@@ -74,6 +102,13 @@ public class AlphabetGame extends AppCompatActivity {
             return;
         }
 
+        // NEW: Dictionary spell check
+        if (!dictionary.contains(enteredWord)) {
+            Toast.makeText(this, "Not a real word!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Accept word
         if (enteredWord.length() > longestWord.length()) {
             longestWord = enteredWord;
             Toast.makeText(this, "New longest word: " + longestWord, Toast.LENGTH_SHORT).show();
@@ -82,9 +117,7 @@ public class AlphabetGame extends AppCompatActivity {
             Toast.makeText(this, "Word accepted!", Toast.LENGTH_SHORT).show();
         }
 
-
         updateLengthDisplay(longestWord.length());
-
         wordInput.setText("");
     }
 
@@ -129,7 +162,6 @@ public class AlphabetGame extends AppCompatActivity {
         roundProgressBar.setProgress(100);
         Toast.makeText(this, "New round! Letter: " + currentLetter, Toast.LENGTH_SHORT).show();
 
-        // Restart the timer
         startNewRoundTimer();
     }
 
