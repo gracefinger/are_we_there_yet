@@ -22,6 +22,7 @@ import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.QuerySnapshot;
@@ -125,22 +126,24 @@ public class LicensePlateGame extends AppCompatActivity {
                         int multiplier;
                         try {
                             multiplier = scoreMultiplier(state);
+                            int incrementedScore;
                             switch(size) {
                                 case 0:
-                                    score += 4 * multiplier;
+                                    incrementedScore = 4 * multiplier;
                                     break;
                                 case 1:
-                                    score += 3 * multiplier;
+                                    incrementedScore = 3 * multiplier;
                                     break;
                                 case 2:
-                                    score += 2 * multiplier;
+                                    incrementedScore = 2 * multiplier;
                                     break;
                                 default:
-                                    score += multiplier;
+                                    incrementedScore = multiplier;
                                     break;
                             }
+                            score += incrementedScore;
                             Toast.makeText(LicensePlateGame.this, "New score: " + score, Toast.LENGTH_LONG).show();
-                            updateScoreInFirebase();
+                            updateScoreInFirebase(incrementedScore);
                         } catch(NullPointerException e) {
                             multiplier = 0;
                             Log.w("Score Multiplier", "Null Pointer", e.fillInStackTrace());
@@ -231,9 +234,11 @@ public class LicensePlateGame extends AppCompatActivity {
     /**
      * Sends updated score to firebase
      */
-    public void updateScoreInFirebase() {
+    public void updateScoreInFirebase(int scoreIncrement) {
         DocumentReference docRef = db.collection("trips").document(tripCode);
         docRef.update("tripScores." + currentUserId, score);
+        docRef = db.collection("users").document(currentUserId);
+        docRef.update("globalScore", FieldValue.increment(scoreIncrement));
     }
 
     /**
