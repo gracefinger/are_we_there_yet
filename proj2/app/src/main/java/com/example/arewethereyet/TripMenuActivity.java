@@ -105,11 +105,11 @@ public class TripMenuActivity extends AppCompatActivity {
 //            startActivityForResult(intent, 0);
 //        });
 //
-//        licensePlateGameButton.setOnClickListener(v -> {
-//            Intent intent = new Intent(this, LicensePlateGameActivity.class);
-//            intent.putExtra("tripCode", tripCode);
-//            startActivityForResult(intent, 0);
-//        });
+        licensePlateGameButton.setOnClickListener(v -> {
+            Intent intent = new Intent(this, LicensePlateGame.class);
+            intent.putExtra("tripCode", tripCode);
+            startActivity(intent);
+        });
 //
 //        iSpyGameButton.setOnClickListener(v -> {
 //            Intent intent = new Intent(this, ISpyGameActivity.class);
