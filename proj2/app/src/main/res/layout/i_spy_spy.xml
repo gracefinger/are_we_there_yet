@@ -58,12 +58,6 @@
             android:textColor="@color/light_gray"
             android:textSize="30sp" />
 
-        <Button
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:id="@+id/guess_screen_button"
-            android:text="Guess"
-            android:backgroundTint="@color/orange"/>
     </LinearLayout>
 
     <LinearLayout

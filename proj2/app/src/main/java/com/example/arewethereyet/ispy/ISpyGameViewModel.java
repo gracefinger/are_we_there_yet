@@ -1,0 +1,61 @@
+package com.example.arewethereyet.ispy;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.ViewModel;import androidx.lifecycle.MutableLiveData;
+
+import java.util.List;
+
+public class ISpyGameViewModel extends ViewModel {
+
+    private ISpyGameController gameController;
+    private MutableLiveData<Boolean> isInitializedLiveData;
+
+    public ISpyGameViewModel() {}
+
+    public void init(String gameId, String tripId, String driverId) {
+        if (gameController != null) {
+            return;
+        }
+        gameController = new ISpyGameController(gameId, tripId, driverId);
+        isInitializedLiveData = (MutableLiveData<Boolean>) gameController.isInitialized();
+    }
+
+    public LiveData<Boolean> isInitialized() {
+        if (isInitializedLiveData == null) {
+            return new MutableLiveData<>(false);
+        }
+        return isInitializedLiveData;
+    }
+
+    public ISpyGameController getGameController() {
+        return this.gameController;
+    }
+
+    public LiveData<List<Guess>> getGuesses() {
+        return gameController.getGuesses();
+    }
+
+    public LiveData<String> getCurrentColor() {
+        return gameController.getCurrentColor();
+    }
+
+    public LiveData<Boolean> isRoundOver() {
+        return gameController.isRoundOver();
+    }
+
+    public LiveData<String> getCurrentRoundSpyId() {
+        return gameController.getCurrentRoundSpyId();
+    }
+
+    public void setSpyColor(String color, String roundId) {
+        gameController.setSpyColor(color, roundId);
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        if (gameController != null) {
+            gameController.cleanupListeners();
+        }
+    }
+}

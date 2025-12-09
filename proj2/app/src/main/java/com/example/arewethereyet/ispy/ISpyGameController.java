@@ -2,6 +2,10 @@ package com.example.arewethereyet.ispy;
 
 import android.util.Log;
 
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import com.google.firebase.firestore.ListenerRegistration;
+
 import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FieldValue;
@@ -20,6 +24,26 @@ public class ISpyGameController {
     private DocumentReference gameRef;
     private CollectionReference roundsCollectionRef;
     private DocumentReference tripRef;
+
+    // LIVE DATA FOR UI
+    private final MutableLiveData<Boolean> _isInitialized = new MutableLiveData<>(false);
+    private final MutableLiveData<String> _currentRoundId = new MutableLiveData<>();
+    private final MutableLiveData<List<Guess>> _guesses = new MutableLiveData<>();
+    private final MutableLiveData<String> _currentColor = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> _isRoundOver = new MutableLiveData<>(false);
+    private final MutableLiveData<String> _currentRoundSpyId = new MutableLiveData<>();
+
+    // --- LISTENER REGISTRATIONS ---
+    private ListenerRegistration gameListener;
+    private ListenerRegistration roundListener;
+
+    // --- PUBLIC GETTERS FOR LIVE DATA ---
+    public LiveData<Boolean> isInitialized() { return _isInitialized; }
+    public LiveData<String> getCurrentRoundId() { return _currentRoundId; }
+    public LiveData<List<Guess>> getGuesses() { return _guesses; }
+    public LiveData<String> getCurrentColor() { return _currentColor; }
+    public LiveData<Boolean> isRoundOver() { return _isRoundOver; }
+    public LiveData<String> getCurrentRoundSpyId() { return _currentRoundSpyId; }
 
     public ISpyGameController(String game_id, String trip_id, String driverId) {
         FIRESTORE = FirebaseFirestore.getInstance();
@@ -88,10 +112,84 @@ public class ISpyGameController {
             batch.update(tripRef, tripData);
 
             batch.commit()
-                    .addOnSuccessListener(aVoid -> Log.d("Game", "SUCCESS: Game document and all rounds created via batch write."))
-                    .addOnFailureListener(e -> Log.e("Firestore", "CRITICAL: Failed to commit game creation batch.", e));
+                    .addOnSuccessListener(aVoid -> {
+                        Log.d("Game", "SUCCESS: Game document and all rounds created via batch write.");
+                        _isInitialized.postValue(true);
+                        attachGameListener();
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e("Firestore", "CRITICAL: Failed to commit game creation batch.", e);
+                        _isInitialized.postValue(false);
+                    });
 
-        }).addOnFailureListener(e -> Log.e("Firestore", "Trip fetch error during game creation", e));
+        }).addOnFailureListener(e -> {
+            Log.e("Firestore", "Trip fetch error during game creation", e);
+            _isInitialized.postValue(false);
+        });
+    }
+
+    private void attachGameListener() {
+        if (gameListener != null) gameListener.remove(); // Avoid duplicate listeners
+        gameListener = gameRef.addSnapshotListener((gameSnapshot, e) -> {
+            if (e != null || gameSnapshot == null || !gameSnapshot.exists()) {
+                // Handle error or game deletion
+                _isRoundOver.postValue(true); // Signal game over
+                return;
+            }
+
+            Boolean isActive = gameSnapshot.getBoolean("isActive");
+            if (isActive != null && !isActive) {
+                _isRoundOver.postValue(true); // Signal game over
+                return;
+            }
+
+            // When the round changes, switch the round listener
+            String currentRoundId = gameSnapshot.getString("currentRoundId");
+            if (currentRoundId != null) {
+                _currentRoundId.postValue(currentRoundId);
+                attachRoundListener(gameRef.collection("rounds").document(currentRoundId));
+            }
+        });
+    }
+
+    private void attachRoundListener(DocumentReference roundRef) {
+        if (roundListener != null) roundListener.remove(); // Avoid duplicate listeners
+        roundListener = roundRef.addSnapshotListener((roundSnapshot, e) -> {
+            if (e != null || roundSnapshot == null || !roundSnapshot.exists()) {
+                // Handle error or round deletion
+                return;
+            }
+
+            // Update LiveData with spy ID
+            _currentRoundSpyId.postValue(roundSnapshot.getString("spy"));
+
+            // Update LiveData with color
+            _currentColor.postValue(roundSnapshot.getString("color"));
+
+            // Update LiveData with the list of guesses
+            ArrayList<Object> guessesArray = (ArrayList<Object>) roundSnapshot.get("guesses");
+            List<Guess> newGuesses = new ArrayList<>();
+            if (guessesArray != null) {
+                for (Object guessData : guessesArray) {
+                    if (guessData instanceof Map) {
+                        Map<String, String> map = (Map<String, String>) guessData;
+                        newGuesses.add(new Guess(map.get("guess"), map.get("userID"), map.get("username")));
+                    }
+                }
+            }
+            _guesses.postValue(newGuesses);
+        });
+    }
+
+    public void setSpyColor(String color, String roundId) {
+        if (color != null && roundId != null) {
+            gameRef.collection("rounds").document(roundId).update("color", color, "spyHasChosen", true);
+        }
+    }
+
+    public void cleanupListeners() {
+        if (gameListener != null) gameListener.remove();
+        if (roundListener != null) roundListener.remove();
     }
 
     public void advanceToNextRound() {
@@ -138,16 +236,16 @@ public class ISpyGameController {
         gameRef.update("playerScores." + userID, FieldValue.increment(1));
     }
 
-    public String getCurrentRound() {
-        AtomicReference<String> result = new AtomicReference<>();
-        gameRef.get()
-                .addOnSuccessListener(gameSnapshot -> {
-                    if (!gameSnapshot.exists()) return;
-                    result.set(gameSnapshot.getString("currentRoundId"));
-                })
-                .addOnFailureListener(e -> Log.e("Firestore", "Could not get current round.", e));
-        return result.get();
-    }
+//    public String getCurrentRound() {
+//        AtomicReference<String> result = new AtomicReference<>();
+//        gameRef.get()
+//                .addOnSuccessListener(gameSnapshot -> {
+//                    if (!gameSnapshot.exists()) return;
+//                    result.set(gameSnapshot.getString("currentRoundId"));
+//                })
+//                .addOnFailureListener(e -> Log.e("Firestore", "Could not get current round.", e));
+//        return result.get();
+//    }
 
     public void submitGuess(Guess guess) {
         gameRef.get()
