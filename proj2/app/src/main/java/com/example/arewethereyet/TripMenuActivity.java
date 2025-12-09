@@ -99,12 +99,12 @@ public class TripMenuActivity extends AppCompatActivity {
                     );
         });
 
-//        alphabetGameButton.setOnClickListener(v -> {
-//            Intent intent = new Intent(this, AlphabetGameActivity.class);
-//            intent.putExtra("tripCode", tripCode);
-//            startActivityForResult(intent, 0);
-//        });
-//
+        alphabetGameButton.setOnClickListener(v -> {
+            Intent intent = new Intent(this, AlphabetGame.class);
+            intent.putExtra("tripCode", tripCode);
+            startActivity(intent);
+        });
+
         licensePlateGameButton.setOnClickListener(v -> {
             Intent intent = new Intent(this, LicensePlateGame.class);
             intent.putExtra("tripCode", tripCode);
