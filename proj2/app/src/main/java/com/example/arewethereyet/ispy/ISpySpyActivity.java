@@ -319,6 +319,38 @@ public class ISpySpyActivity extends AppCompatActivity {
         });
     }
 
+//    private void setupColorSpinner() {
+//        colorSpinner = findViewById(R.id.colorSpinner);
+//        ArrayAdapter<CharSequence> arrayAdapter = ArrayAdapter.createFromResource(
+//                this, R.array.colors, android.R.layout.simple_spinner_item
+//        );
+//        arrayAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+//        colorSpinner.setAdapter(arrayAdapter);
+//
+//        colorSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+//            @Override
+//            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+//                if (position > 0) {
+//                    String selectedColor = parent.getItemAtPosition(position).toString();
+//
+//                    ISpyGameController controller = gameViewModel.getGameController();
+//                    if (controller != null) {
+//                        // Get the current value from the LiveData. This is the source of truth.
+//                        String currentRoundId = controller.getCurrentRoundId().getValue();
+//                        if (currentRoundId != null) {
+//                            controller.setSpyColor(selectedColor, currentRoundId);
+//                            Toast.makeText(ISpySpyActivity.this, "Color set to " + selectedColor, Toast.LENGTH_SHORT).show();
+//                        } else {
+//                            Log.e(TAG, "Could not set color because currentRoundId is null.");
+//                        }
+//                    }
+//                }
+//            }
+//            @Override
+//            public void onNothingSelected(AdapterView<?> parent) {}
+//        });
+//    }
+
     private void onGuessClick(Guess guess) {
         Log.d(TAG, "Correct guess clicked. Telling ViewModel.");
         // Tell the ViewModel what happened. Don't call the controller directly.

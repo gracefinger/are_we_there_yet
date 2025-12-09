@@ -58,6 +58,7 @@ public class ISpyGameController {
         gameRef.get().addOnSuccessListener(documentSnapshot -> {
             if (documentSnapshot.exists()) {
                 Log.d("Firestore", "Game document " + game_id + " already exists. Joining game.");
+                _isInitialized.postValue(true);
                 // Game exists, do nothing. The controller is ready.
             } else {
                 Log.d("Firestore", "Game document " + game_id + " does not exist. Creating new game.");
@@ -184,6 +185,8 @@ public class ISpyGameController {
     public void setSpyColor(String color, String roundId) {
         if (color != null && roundId != null) {
             gameRef.collection("rounds").document(roundId).update("color", color, "spyHasChosen", true);
+        } else {
+            Log.e("Firestore", "Invalid color or round ID provided.");
         }
     }
 
@@ -207,7 +210,6 @@ public class ISpyGameController {
                 String nextRoundId = roundOrder.get(currentIndex + 1);
                 gameRef.update("currentRoundId", nextRoundId); // Atomically update the current round
             } else {
-                // This was the last round
                 endGame();
             }
         }).addOnFailureListener(e -> Log.e("Firestore", "Could not advance round.", e));
@@ -236,17 +238,6 @@ public class ISpyGameController {
         gameRef.update("playerScores." + userID, FieldValue.increment(1));
     }
 
-//    public String getCurrentRound() {
-//        AtomicReference<String> result = new AtomicReference<>();
-//        gameRef.get()
-//                .addOnSuccessListener(gameSnapshot -> {
-//                    if (!gameSnapshot.exists()) return;
-//                    result.set(gameSnapshot.getString("currentRoundId"));
-//                })
-//                .addOnFailureListener(e -> Log.e("Firestore", "Could not get current round.", e));
-//        return result.get();
-//    }
-
     public void submitGuess(Guess guess) {
         gameRef.get()
                 .addOnSuccessListener(gameSnapshot -> {
@@ -264,4 +255,11 @@ public class ISpyGameController {
                 .addOnFailureListener(e -> Log.e("Firestore", "Could not get current round.", e));
     }
 
+    public DocumentReference getGameRef() {
+        return gameRef;
+    }
+
+    public CollectionReference getRoundsCollectionRef() {
+        return roundsCollectionRef;
+    }
 }
