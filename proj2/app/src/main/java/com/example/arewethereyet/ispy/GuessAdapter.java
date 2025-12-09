@@ -53,22 +53,16 @@ public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> 
         this.guesses = guesses;
     }
 
-    // Create new views (invoked by the layout manager)
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup viewGroup, int viewType) {
-        // Create a new view, which defines the UI of the list item
         View view = LayoutInflater.from(viewGroup.getContext())
                 .inflate(R.layout.i_spy_item, viewGroup, false);
-
         return new ViewHolder(view);
     }
 
-    // Replace the contents of a view (invoked by the layout manager)
     @Override
     public void onBindViewHolder(ViewHolder viewHolder, final int position) {
-        // Get element from your dataset at this position and replace the
-        // contents of the view with that element
         viewHolder.getPlayerName().setText(guesses.get(position).getUserName());
         viewHolder.getGuessButton().setText(guesses.get(position).getGuess());
         viewHolder.getGuessButton().setOnClickListener(v -> {
@@ -78,15 +72,14 @@ public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> 
         });
     }
 
-    // Return the size of your dataset (invoked by the layout manager)
     @Override
     public int getItemCount() {
         return guesses.size();
     }
 
     public void setGuesses(List<Guess> newList) {
-        this.guesses.clear();           // <-- Clear the EXISTING list
-        this.guesses.addAll(newList);   // <-- Add all items from the new list into it
+        this.guesses.clear();
+        this.guesses.addAll(newList);
         notifyDataSetChanged();
     }
 

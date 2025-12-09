@@ -38,6 +38,7 @@ public class TripMenuActivity extends AppCompatActivity {
     private String tripCode;
     private String leaderId;
     private String driverId;
+    private boolean isGameStarting = false;
 
     private List<User> memberList;
     private MembersAdapter membersAdapter;
@@ -130,10 +131,6 @@ public class TripMenuActivity extends AppCompatActivity {
             iSpyGameButton.setAlpha(0.5f);
             String game_id = generateISpyGameCode();
             ISpyGameController game = new ISpyGameController(game_id, tripCode, driverId);
-            db.collection("trips").document(tripCode)
-                    .update("active_game", game_id)
-                    .addOnSuccessListener(aVoid -> Log.d("TripMenuActivity", "Set active_game on trip document."))
-                    .addOnFailureListener(e -> Log.e("TripMenuActivity", "Failed to set active_game.", e));
         });
 
         viewLeaderboardButton.setOnClickListener(v -> {
@@ -167,17 +164,28 @@ public class TripMenuActivity extends AppCompatActivity {
         return code.toString();
     }
 
+//
+
     private void checkIfGameIsReady(String gameId) {
+        // If we are already in the process of starting the game, do nothing.
+        if (isGameStarting) {
+            return;
+        }
+
         FirebaseFirestore.getInstance()
                 .collection("i_spy_games")
                 .document(gameId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists() && documentSnapshot.contains("roundOrder")) {
+                        // Prevent this block from running more than once.
+                        if (isGameStarting) return;
+                        isGameStarting = true; // Set the flag immediately
+
                         Log.d("TripMenuActivity", "Game document is ready. Starting ISpy.");
                         iSpyGameButton.setEnabled(true);
                         iSpyGameButton.setAlpha(1.0f);
-                        // Check if user is the spy or guesser
+
                         ArrayList<String> roundOrder = (ArrayList<String>) documentSnapshot.get("roundOrder");
                         Intent intent;
                         if (roundOrder.get(0).equals(currentUserId)) {
@@ -190,12 +198,15 @@ public class TripMenuActivity extends AppCompatActivity {
                         intent.putExtra("driver_id", driverId);
                         intent.putExtra("username", currentUsername);
                         startActivity(intent);
+
+                        // Reset the flag when the user returns to this screen
+                        // This can be done in onResume() or onActivityResult()
                     } else {
-                        // If not ready, wait a moment and check again (polling)
+                        // If not ready and not already starting, check again
                         Log.d("TripMenuActivity", "Game not ready yet, checking again...");
                         new android.os.Handler().postDelayed(
                                 () -> checkIfGameIsReady(gameId),
-                                500 // Wait 500 milliseconds before the next check
+                                100 // Wait before the next check
                         );
                     }
                 })
@@ -369,6 +380,11 @@ public class TripMenuActivity extends AppCompatActivity {
         alphabetGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
         licensePlateGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
         iSpyGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        isGameStarting = false;
     }
 
     @Override

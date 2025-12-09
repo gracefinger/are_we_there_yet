@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.arewethereyet.LoginActivity;
 import com.example.arewethereyet.MainActivity;
 import com.example.arewethereyet.R;
 import com.google.firebase.auth.FirebaseAuth;
@@ -32,7 +33,6 @@ public class ISpyGuessActivity extends AppCompatActivity {
     private TextView currentScoreTextView;
     private EditText guessEditText;
     private Button submitGuessBtn;
-    private Button goToSpyBtn;
 
     // Firestore References
     private DocumentReference gameRef;
@@ -64,7 +64,6 @@ public class ISpyGuessActivity extends AppCompatActivity {
         currentScoreTextView = findViewById(R.id.current_score);
         guessEditText = findViewById(R.id.edit_guess);
         submitGuessBtn = findViewById(R.id.button_submit_guess);
-        goToSpyBtn = findViewById(R.id.button_go_to_spy); // This button might be for debugging
 
         // Get data from the Intent
         Intent intent = getIntent();
@@ -76,27 +75,15 @@ public class ISpyGuessActivity extends AppCompatActivity {
         // Use the real user ID from FirebaseAuth
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
-        } else {
-            // This is a fallback for testing. In a real app, you might want to
-            // redirect to the login screen if the user is not authenticated.
-            currentUserId = "test";
-            currentUserName = "Test User";
-            Log.w(TAG, "FirebaseAuth user is null. Using fallback ID 'test'.");
         }
-
 
         // Setup Firestore references
         gameRef = FIRESTORE.collection("i_spy_games").document(gameId);
         roundsCollectionRef = gameRef.collection("rounds");
 
-        // Instantiate the game controller. It handles its own initialization logic.
         game = new ISpyGameController(gameId, tripId, driverId);
-
-        // This is now the main listener that drives the activity's UI
         attachGameListener();
         attachScoreListener();
-
-        // Setup button click listeners
         setupClickListeners();
     }
 
@@ -119,15 +106,13 @@ public class ISpyGuessActivity extends AppCompatActivity {
                 return;
             }
 
-            // 1. Check if the game is over
             Boolean isActive = gameSnapshot.getBoolean("isActive");
             if (isActive != null && !isActive) {
                 Log.d(TAG, "Game is no longer active. Navigating to game over screen.");
                 navigateToGameOver();
-                return; // Stop processing if the game is over
+                return;
             }
 
-            // 2. Get the current round ID and listen to it
             String currentRoundId = gameSnapshot.getString("currentRoundId");
             if (currentRoundId != null) {
                 attachRoundListener(currentRoundId);
@@ -157,7 +142,6 @@ public class ISpyGuessActivity extends AppCompatActivity {
                 return;
             }
 
-            // A. Check if the current user is the spy for this round
             String spyId = roundSnapshot.getString("spy");
             if (spyId != null && spyId.equals(currentUserId)) {
                 Log.d(TAG, "User is the spy for this round. Switching to Spy activity.");
@@ -165,13 +149,12 @@ public class ISpyGuessActivity extends AppCompatActivity {
                 Intent intent_to_spy = new Intent(ISpyGuessActivity.this, ISpySpyActivity.class);
                 intent_to_spy.putExtra("game_id", gameId);
                 intent_to_spy.putExtra("trip_id", tripId);
-                intent_to_spy.putExtra("round_id", roundId); // Pass the current round ID
+                intent_to_spy.putExtra("round_id", roundId);
                 startActivity(intent_to_spy);
-                finish(); // Close this guess activity
+                finish();
                 return;
             }
 
-            // B. Update the color on the screen
             String color = roundSnapshot.getString("color");
             if (color != null && !color.isEmpty()) {
                 updateColorUI(color);
@@ -210,19 +193,12 @@ public class ISpyGuessActivity extends AppCompatActivity {
             String guessText = guessEditText.getText().toString();
             if (!guessText.isEmpty()){
                 game.submitGuess(new Guess(guessText, currentUserId, currentUserName));
+                game.submitGuess(new Guess(guessText, currentUserId, currentUserName));
                 Toast.makeText(context, "Guess submitted: " + guessText, Toast.LENGTH_SHORT).show();
                 guessEditText.setText("");
             } else {
                 Toast.makeText(context, "You must type a guess to submit.", Toast.LENGTH_SHORT).show();
             }
-        });
-
-        // This button seems to be for debugging, leaving its original functionality
-        goToSpyBtn.setOnClickListener(view -> {
-            Intent intent = new Intent(ISpyGuessActivity.this, ISpySpyActivity.class);
-            intent.putExtra("game_id", gameId);
-            intent.putExtra("trip_id", tripId);
-            startActivity(intent);
         });
     }
 
