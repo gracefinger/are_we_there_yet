@@ -14,13 +14,16 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 public class TripMenuActivity extends AppCompatActivity {
 
@@ -39,6 +42,9 @@ public class TripMenuActivity extends AppCompatActivity {
     private List<User> memberList;
     private MembersAdapter membersAdapter;
 
+    private ListenerRegistration gameStateListener;
+    private boolean isAlphabetGameLaunched = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -52,6 +58,7 @@ public class TripMenuActivity extends AppCompatActivity {
         initMembersRecycler();
         setupClickListeners();
         loadTripInfo();
+        setupGameStateListener();
     }
 
     private void initViews() {
@@ -109,14 +116,18 @@ public class TripMenuActivity extends AppCompatActivity {
 
             gameStateRef.get().addOnSuccessListener(snapshot -> {
                 if (!snapshot.exists()) {
-                    // First player starts the game
+                    // First player starts the game - generate a valid random letter
+                    Random random = new Random();
+                    char initialLetter = (char) ('A' + random.nextInt(26));
+
                     Map<String, Object> state = new HashMap<>();
-                    state.put("letter", "");  // empty letter; AlphabetGame will generate one
-                    state.put("round", 0);
+                    state.put("letter", String.valueOf(initialLetter));
+                    state.put("round", 1); // Start at round 1
+
                     gameStateRef.set(state)
                             .addOnSuccessListener(aVoid -> {
-                                Log.d("TripMenu", "Alphabet game initialized");
-                                // Start the game activity
+                                Log.d("TripMenu", "Alphabet game initialized with letter: " + initialLetter);
+                                isAlphabetGameLaunched = true;
                                 Intent intent = new Intent(this, AlphabetGame.class);
                                 intent.putExtra("tripCode", tripCode);
                                 startActivity(intent);
@@ -125,7 +136,8 @@ public class TripMenuActivity extends AppCompatActivity {
                                     Toast.makeText(this, "Failed to start Alphabet game: " + e.getMessage(), Toast.LENGTH_LONG).show()
                             );
                 } else {
-                    // Already initialized, just open the game
+                    // Game already initialized, just open it
+                    isAlphabetGameLaunched = true;
                     Intent intent = new Intent(this, AlphabetGame.class);
                     intent.putExtra("tripCode", tripCode);
                     startActivity(intent);
@@ -135,14 +147,12 @@ public class TripMenuActivity extends AppCompatActivity {
             );
         });
 
-
-
         licensePlateGameButton.setOnClickListener(v -> {
             Intent intent = new Intent(this, LicensePlateGame.class);
             intent.putExtra("tripCode", tripCode);
             startActivity(intent);
         });
-//
+
 //        iSpyGameButton.setOnClickListener(v -> {
 //            Intent intent = new Intent(this, ISpyGameActivity.class);
 //            intent.putExtra("tripCode", tripCode);
@@ -154,6 +164,42 @@ public class TripMenuActivity extends AppCompatActivity {
             intent.putExtra("tripCode", tripCode);
             startActivity(intent);
         });
+    }
+
+    private void setupGameStateListener() {
+        DocumentReference gameStateRef = db.collection("trips").document(tripCode)
+                .collection("alphabetGame").document("state");
+
+        gameStateListener = gameStateRef.addSnapshotListener((snapshot, error) -> {
+            if (error != null) {
+                Log.e("TripMenu", "Game state listener error", error);
+                return;
+            }
+
+            if (snapshot != null && snapshot.exists() && !isAlphabetGameLaunched) {
+                String letter = snapshot.getString("letter");
+                Long round = snapshot.getLong("round");
+
+                // Check if game is active (has a valid letter and round)
+                if (letter != null && !letter.isEmpty() && round != null && round > 0) {
+                    // Game is active and we haven't launched it yet - auto-launch
+                    runOnUiThread(() -> {
+                        isAlphabetGameLaunched = true;
+                        Intent intent = new Intent(this, AlphabetGame.class);
+                        intent.putExtra("tripCode", tripCode);
+                        startActivity(intent);
+                        Toast.makeText(this, "Alphabet game started!", Toast.LENGTH_SHORT).show();
+                    });
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Reset flag when returning to menu
+        isAlphabetGameLaunched = false;
     }
 
     @Override
@@ -191,7 +237,7 @@ public class TripMenuActivity extends AppCompatActivity {
                     loadDriverName(driverId);
 
                     if (!currentUserId.equals(leaderId)) {
-                        changeDriverButton.setEnabled(true);
+                        changeDriverButton.setEnabled(false);
                         changeDriverButton.setAlpha(0.5f);
 
                         endTripButton.setEnabled(false);
@@ -320,5 +366,12 @@ public class TripMenuActivity extends AppCompatActivity {
         licensePlateGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
         iSpyGameButton.setBackgroundColor(getResources().getColor(android.R.color.black));
     }
-}
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (gameStateListener != null) {
+            gameStateListener.remove();
+        }
+    }
+}
