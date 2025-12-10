@@ -47,8 +47,12 @@ public class ISpyGameViewModel extends ViewModel {
         return gameController.getCurrentRoundSpyId();
     }
 
-    public void setSpyColor(String color, String roundId) {
-        gameController.setSpyColor(color, roundId);
+    public LiveData<String> getCurrentRoundId() {
+        return gameController.getCurrentRoundId();
+    }
+
+    public void setSpyColor(String color) {
+        gameController.setSpyColor(color);
     }
 
     @Override

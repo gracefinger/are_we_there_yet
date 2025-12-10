@@ -205,6 +205,7 @@ import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider; // The only architecture component we need
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -219,6 +220,7 @@ public class ISpySpyActivity extends AppCompatActivity {
 
     private static final String TAG = "ISpySpyActivity";
     private ISpyGameViewModel gameViewModel;
+    private LifecycleOwner lifecycleOwner = this;
 
     // UI Elements
     private Spinner colorSpinner;
@@ -272,6 +274,14 @@ public class ISpySpyActivity extends AppCompatActivity {
             }
         });
 
+        gameViewModel.getGameController().getCurrentRoundId().observe(this, roundId -> {
+            if (roundId != null) {
+                currentRoundId = roundId;
+                colorSpinner.setEnabled(true);
+                Log.d(TAG, "Current Round ID received: " + roundId + ". Spinner enabled.");
+            }
+        });
+
         gameViewModel.getCurrentRoundSpyId().observe(this, spyId -> {
             if (spyId != null && !spyId.equals(currentUserId)) {
                 // We are no longer the spy!
@@ -298,7 +308,7 @@ public class ISpySpyActivity extends AppCompatActivity {
 
     private void setupColorSpinner() {
         colorSpinner = findViewById(R.id.colorSpinner);
-        // ... (ArrayAdapter setup is the same)
+        colorSpinner.setEnabled(false);
         ArrayAdapter<CharSequence> arrayAdapter = ArrayAdapter.createFromResource(
                 this, R.array.colors, android.R.layout.simple_spinner_item
         );
@@ -310,7 +320,7 @@ public class ISpySpyActivity extends AppCompatActivity {
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 if (position > 0) {
                     String selectedColor = parent.getItemAtPosition(position).toString();
-                    gameViewModel.setSpyColor(selectedColor, currentRoundId);
+                    gameViewModel.setSpyColor(selectedColor);
                     Toast.makeText(ISpySpyActivity.this, "Color set to " + selectedColor, Toast.LENGTH_SHORT).show();
                 }
             }
@@ -318,38 +328,6 @@ public class ISpySpyActivity extends AppCompatActivity {
             public void onNothingSelected(AdapterView<?> parent) {}
         });
     }
-
-//    private void setupColorSpinner() {
-//        colorSpinner = findViewById(R.id.colorSpinner);
-//        ArrayAdapter<CharSequence> arrayAdapter = ArrayAdapter.createFromResource(
-//                this, R.array.colors, android.R.layout.simple_spinner_item
-//        );
-//        arrayAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-//        colorSpinner.setAdapter(arrayAdapter);
-//
-//        colorSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-//            @Override
-//            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-//                if (position > 0) {
-//                    String selectedColor = parent.getItemAtPosition(position).toString();
-//
-//                    ISpyGameController controller = gameViewModel.getGameController();
-//                    if (controller != null) {
-//                        // Get the current value from the LiveData. This is the source of truth.
-//                        String currentRoundId = controller.getCurrentRoundId().getValue();
-//                        if (currentRoundId != null) {
-//                            controller.setSpyColor(selectedColor, currentRoundId);
-//                            Toast.makeText(ISpySpyActivity.this, "Color set to " + selectedColor, Toast.LENGTH_SHORT).show();
-//                        } else {
-//                            Log.e(TAG, "Could not set color because currentRoundId is null.");
-//                        }
-//                    }
-//                }
-//            }
-//            @Override
-//            public void onNothingSelected(AdapterView<?> parent) {}
-//        });
-//    }
 
     private void onGuessClick(Guess guess) {
         Log.d(TAG, "Correct guess clicked. Telling ViewModel.");

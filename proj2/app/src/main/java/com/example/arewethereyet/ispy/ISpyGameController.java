@@ -59,6 +59,7 @@ public class ISpyGameController {
             if (documentSnapshot.exists()) {
                 Log.d("Firestore", "Game document " + game_id + " already exists. Joining game.");
                 _isInitialized.postValue(true);
+                attachGameListener();
                 // Game exists, do nothing. The controller is ready.
             } else {
                 Log.d("Firestore", "Game document " + game_id + " does not exist. Creating new game.");
@@ -182,11 +183,17 @@ public class ISpyGameController {
         });
     }
 
-    public void setSpyColor(String color, String roundId) {
+    public void setSpyColor(String color) {
+        // Get the current round ID from the LiveData
+        String roundId = _currentRoundId.getValue();
+
         if (color != null && roundId != null) {
-            gameRef.collection("rounds").document(roundId).update("color", color, "spyHasChosen", true);
+            // Use the roundId obtained from the LiveData
+            gameRef.collection("rounds").document(roundId).update("color", color, "spyHasChosen", true)
+                    .addOnSuccessListener(aVoid -> Log.d("Controller", "Successfully set color in round: " + roundId))
+                    .addOnFailureListener(e -> Log.e("Controller", "Failed to set color in round: " + roundId, e));
         } else {
-            Log.e("Firestore", "Invalid color or round ID provided.");
+            Log.e("Firestore", "Invalid color provided or round ID is not yet available (roundId: " + roundId + ").");
         }
     }
 

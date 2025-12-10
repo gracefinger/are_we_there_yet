@@ -322,11 +322,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.i_spy_guess);
         context = this;
-
-        // --- NEW: Use your GameViewModel ---
         gameViewModel = new ViewModelProvider(this).get(ISpyGameViewModel.class);
-
-        // Initialize Firestore (still needed for listeners)
         FIRESTORE = FirebaseFirestore.getInstance();
 
         // Get Views
@@ -350,7 +346,6 @@ public class ISpyGuessActivity extends AppCompatActivity {
         gameRef = FIRESTORE.collection("i_spy_games").document(gameId);
         roundsCollectionRef = gameRef.collection("rounds");
 
-        // --- NEW: Initialize the ViewModel and observe its state ---
         // This ensures the game controller exists before we try to use it.
         gameViewModel.init(gameId, tripId, driverId);
         gameViewModel.isInitialized().observe(this, isReady -> {
