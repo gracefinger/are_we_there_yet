@@ -2,6 +2,7 @@ package com.example.arewethereyet;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
 import android.util.Log;
 import android.widget.Button;
 import android.widget.TextView;
@@ -58,7 +59,22 @@ public class TripMenuActivity extends AppCompatActivity {
         initMembersRecycler();
         setupClickListeners();
         loadTripInfo();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Reset flag when returning to menu
+        isAlphabetGameLaunched = false;
         setupGameStateListener();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (gameStateListener != null) {
+            gameStateListener.remove();
+        }
     }
 
     private void initViews() {
@@ -110,44 +126,23 @@ public class TripMenuActivity extends AppCompatActivity {
         });
 
         alphabetGameButton.setOnClickListener(v -> {
-            // Reference the shared alphabet game state for this trip
-            DocumentReference gameStateRef = db.collection("trips").document(tripCode)
-                    .collection("alphabetGame").document("state");
+            // Only allow non-drivers to start games
+            if (currentUserId.equals(driverId)) {
+                Toast.makeText(this, "Driver cannot play games!", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
-            gameStateRef.get().addOnSuccessListener(snapshot -> {
-                if (!snapshot.exists()) {
-                    // First player starts the game - generate a valid random letter
-                    Random random = new Random();
-                    char initialLetter = (char) ('A' + random.nextInt(26));
-
-                    Map<String, Object> state = new HashMap<>();
-                    state.put("letter", String.valueOf(initialLetter));
-                    state.put("round", 1); // Start at round 1
-
-                    gameStateRef.set(state)
-                            .addOnSuccessListener(aVoid -> {
-                                Log.d("TripMenu", "Alphabet game initialized with letter: " + initialLetter);
-                                isAlphabetGameLaunched = true;
-                                Intent intent = new Intent(this, AlphabetGame.class);
-                                intent.putExtra("tripCode", tripCode);
-                                startActivity(intent);
-                            })
-                            .addOnFailureListener(e ->
-                                    Toast.makeText(this, "Failed to start Alphabet game: " + e.getMessage(), Toast.LENGTH_LONG).show()
-                            );
-                } else {
-                    // Game already initialized, just open it
-                    isAlphabetGameLaunched = true;
-                    Intent intent = new Intent(this, AlphabetGame.class);
-                    intent.putExtra("tripCode", tripCode);
-                    startActivity(intent);
-                }
-            }).addOnFailureListener(e ->
-                    Toast.makeText(this, "Failed to load Alphabet game: " + e.getMessage(), Toast.LENGTH_LONG).show()
-            );
+            isAlphabetGameLaunched = true;
+            Intent intent = new Intent(this, AlphabetGame.class);
+            intent.putExtra("tripCode", tripCode);
+            startActivity(intent);
         });
 
         licensePlateGameButton.setOnClickListener(v -> {
+            if (currentUserId.equals(driverId)) {
+                Toast.makeText(this, "Driver cannot play games!", Toast.LENGTH_SHORT).show();
+                return;
+            }
             Intent intent = new Intent(this, LicensePlateGame.class);
             intent.putExtra("tripCode", tripCode);
             startActivity(intent);
@@ -180,26 +175,26 @@ public class TripMenuActivity extends AppCompatActivity {
                 String letter = snapshot.getString("letter");
                 Long round = snapshot.getLong("round");
 
-                // Check if game is active (has a valid letter and round)
-                if (letter != null && !letter.isEmpty() && round != null && round > 0) {
-                    // Game is active and we haven't launched it yet - auto-launch
+                // Check if game is active and not completed (round 1-5)
+                // Also check that round is not null and greater than 0
+                if (letter != null && !letter.isEmpty() &&
+                        round != null && round > 0 && round <= 5 &&
+                        !currentUserId.equals(driverId)) {
+
+                    // Add a small delay to prevent immediate restart
                     runOnUiThread(() -> {
-                        isAlphabetGameLaunched = true;
-                        Intent intent = new Intent(this, AlphabetGame.class);
-                        intent.putExtra("tripCode", tripCode);
-                        startActivity(intent);
-                        Toast.makeText(this, "Alphabet game started!", Toast.LENGTH_SHORT).show();
+                        new Handler().postDelayed(() -> {
+                            if (!isAlphabetGameLaunched) {
+                                isAlphabetGameLaunched = true;
+                                //Intent intent = new Intent(this, AlphabetGame.class);
+                                //intent.putExtra("tripCode", tripCode);
+                                //startActivity(intent);
+                            }
+                        }, 1000); // 1 second delay
                     });
                 }
             }
         });
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        // Reset flag when returning to menu
-        isAlphabetGameLaunched = false;
     }
 
     @Override

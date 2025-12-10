@@ -25,10 +25,13 @@ import com.google.firebase.firestore.QuerySnapshot;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Random;
 
 public class AlphabetGame extends AppCompatActivity {
 
@@ -49,13 +52,15 @@ public class AlphabetGame extends AppCompatActivity {
     private int score = 0;
 
     private HashSet<String> dictionary = new HashSet<>();
-    private HashSet<Character> usedLetters = new HashSet<>();
 
     private final int ROUND_INTERVAL = 15000;
     private final int PROGRESS_UPDATE_INTERVAL = 100;
     private Handler handler = new Handler();
     private Runnable progressRunnable;
     private long roundStartTime;
+
+    // Track if game is finishing to prevent auto-restart
+    private boolean isFinishing = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -119,38 +124,46 @@ public class AlphabetGame extends AppCompatActivity {
 
         gameStateRef.get().addOnSuccessListener(snapshot -> {
             if (!snapshot.exists()) {
-                // First player: initialize game
-                currentLetter = generateNewLetter();
+                // First player: initialize game with all letters available
+                List<Character> allLetters = Arrays.asList('A','B','C','D','E','F','G','H','I','J','K','L','M',
+                        'N','O','P','Q','R','S','T','U','V','W','X','Y','Z');
+                // Shuffle for randomness
+                Collections.shuffle(allLetters);
+                currentLetter = allLetters.get(0);
+
                 Map<String, Object> state = new HashMap<>();
                 state.put("letter", String.valueOf(currentLetter));
-                state.put("round", roundNumber);
+                state.put("round", 1);
+                state.put("lettersUsed", String.valueOf(currentLetter)); // Track first used letter
                 gameStateRef.set(state)
                         .addOnSuccessListener(aVoid -> startRound())
                         .addOnFailureListener(e -> Toast.makeText(this, "Failed to init game state", Toast.LENGTH_LONG).show());
-//            } else {
-//                // Already exists: read current letter and round
-//                currentLetter = snapshot.getString("letter").charAt(0);
-//                roundNumber = snapshot.getLong("round").intValue();
-//                startRound();
-//            }
-
             } else {
                 // Already exists: read current letter and round
                 String letterStr = snapshot.getString("letter");
 
                 if (letterStr == null || letterStr.isEmpty()) {
-                    // Fix corrupted or empty state
-                    letterStr = String.valueOf(generateNewLetter());
+                    // Fix corrupted or empty state - generate new letter
+                    List<Character> allLetters = Arrays.asList('A','B','C','D','E','F','G','H','I','J','K','L','M',
+                            'N','O','P','Q','R','S','T','U','V','W','X','Y','Z');
+                    Collections.shuffle(allLetters);
+                    currentLetter = allLetters.get(0);
 
                     Map<String, Object> fix = new HashMap<>();
-                    fix.put("letter", letterStr);
+                    fix.put("letter", String.valueOf(currentLetter));
                     gameStateRef.update(fix);
+                } else {
+                    currentLetter = letterStr.charAt(0);
                 }
-
-                currentLetter = letterStr.charAt(0);
 
                 Long roundLong = snapshot.getLong("round");
                 roundNumber = (roundLong != null ? roundLong.intValue() : 1);
+
+                // Check if game should be over
+                if (roundNumber > TOTAL_ROUNDS) {
+                    gameOver();
+                    return;
+                }
 
                 startRound();
             }
@@ -232,6 +245,8 @@ public class AlphabetGame extends AppCompatActivity {
     }
 
     private void endRound() {
+        if (isFinishing) return;
+
         handler.removeCallbacks(progressRunnable);
 
         DocumentReference gameStateRef = db.collection("trips")
@@ -243,19 +258,60 @@ public class AlphabetGame extends AppCompatActivity {
         saveRoundResult(longestWord, roundNumber, () -> {
             // Determine winner
             determineRoundWinner(roundNumber, winnerWords -> {
-                String winningWord = winnerWords.isEmpty() ? "None" : winnerWords.iterator().next();
-                Toast.makeText(AlphabetGame.this, "Round over! Winning word: " + winningWord, Toast.LENGTH_LONG).show();
+                String winningWord = longestWord;
+                Toast.makeText(AlphabetGame.this, "Round " + roundNumber + " over! Winning word: " + winningWord, Toast.LENGTH_LONG).show();
 
                 if (roundNumber >= TOTAL_ROUNDS) {
-                    gameOver();
+                    isFinishing = true;
+                    // Clear game state when game is over
+                    gameStateRef.delete().addOnSuccessListener(aVoid -> {
+                        gameOver();
+                    }).addOnFailureListener(e -> {
+                        gameOver();
+                    });
                 } else {
-                    roundNumber++;
-                    currentLetter = generateNewLetter();
-                    Map<String, Object> state = new HashMap<>();
-                    state.put("letter", String.valueOf(currentLetter));
-                    state.put("round", roundNumber);
-                    gameStateRef.set(state);
-                    startRound();
+                    // Get next letter
+                    gameStateRef.get().addOnSuccessListener(snapshot -> {
+                        if (snapshot.exists()) {
+                            String lettersUsed = snapshot.getString("lettersUsed");
+                            if (lettersUsed == null) lettersUsed = "";
+
+                            // Create list of all letters and remove used ones
+                            List<Character> allLetters = new ArrayList<>(Arrays.asList(
+                                    'A','B','C','D','E','F','G','H','I','J','K','L','M',
+                                    'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'
+                            ));
+
+                            // Remove used letters
+                            for (char used : lettersUsed.toCharArray()) {
+                                allLetters.remove(Character.valueOf(used));
+                            }
+
+                            if (!allLetters.isEmpty()) {
+                                // Pick random from remaining letters
+                                Collections.shuffle(allLetters);
+                                currentLetter = allLetters.get(0);
+
+                                roundNumber++;
+                                lettersUsed += currentLetter;
+
+                                Map<String, Object> state = new HashMap<>();
+                                state.put("letter", String.valueOf(currentLetter));
+                                state.put("round", roundNumber);
+                                state.put("lettersUsed", lettersUsed);
+
+                                gameStateRef.set(state).addOnSuccessListener(aVoid -> {
+                                    startRound();
+                                }).addOnFailureListener(e -> {
+                                    Toast.makeText(this, "Failed to update game state", Toast.LENGTH_LONG).show();
+                                });
+                            } else {
+                                // No more letters available
+                                Toast.makeText(this, "No more letters available!", Toast.LENGTH_LONG).show();
+                                gameOver();
+                            }
+                        }
+                    });
                 }
             });
         });
@@ -335,23 +391,20 @@ public class AlphabetGame extends AppCompatActivity {
     private void gameOver() {
         handler.removeCallbacks(progressRunnable);
         Toast.makeText(this, "Game Over! Final Score: " + score, Toast.LENGTH_LONG).show();
-        finish();
+
+        // Clear any auto-restart flags
+        isFinishing = true;
+
+        // Add delay before finishing to show toast
+        new Handler().postDelayed(() -> {
+            finish();
+        }, 2000);
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
         handler.removeCallbacks(progressRunnable);
-    }
-
-    private char generateNewLetter() {
-        Random random = new Random();
-        char letter;
-        do {
-            letter = (char) ('A' + random.nextInt(26));
-        } while (usedLetters.contains(letter));
-        usedLetters.add(letter);
-        return letter;
     }
 
     public static void addPointsToTrip(String tripCode, String userId, int points) {
