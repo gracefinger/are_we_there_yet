@@ -10,6 +10,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.Timestamp;
@@ -28,7 +29,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
-import javax.annotation.Nullable;
 
 public class AlphabetGame extends AppCompatActivity {
 
@@ -67,7 +67,6 @@ public class AlphabetGame extends AppCompatActivity {
         currentLetterText = findViewById(R.id.currentLetterText);
         currentGuessText = findViewById(R.id.currentGuessText);
         lengthText = findViewById(R.id.lengthText);
-        roundText = findViewById(R.id.roundText);
         wordInput = findViewById(R.id.wordInput);
         submitButton = findViewById(R.id.submitButton);
         roundProgressBar = findViewById(R.id.roundProgressBar);
