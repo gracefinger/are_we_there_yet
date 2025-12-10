@@ -103,6 +103,7 @@ public class TripMenuActivity extends AppCompatActivity {
         });
 
         alphabetGameButton.setOnClickListener(v -> {
+            // Reference the shared alphabet game state for this trip
             DocumentReference gameStateRef = db.collection("trips").document(tripCode)
                     .collection("alphabetGame").document("state");
 
@@ -110,16 +111,30 @@ public class TripMenuActivity extends AppCompatActivity {
                 if (!snapshot.exists()) {
                     // First player starts the game
                     Map<String, Object> state = new HashMap<>();
-                    state.put("letter", "");
+                    state.put("letter", "");  // empty letter; AlphabetGame will generate one
                     state.put("round", 0);
-                    gameStateRef.set(state);
+                    gameStateRef.set(state)
+                            .addOnSuccessListener(aVoid -> {
+                                Log.d("TripMenu", "Alphabet game initialized");
+                                // Start the game activity
+                                Intent intent = new Intent(this, AlphabetGame.class);
+                                intent.putExtra("tripCode", tripCode);
+                                startActivity(intent);
+                            })
+                            .addOnFailureListener(e ->
+                                    Toast.makeText(this, "Failed to start Alphabet game: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                            );
+                } else {
+                    // Already initialized, just open the game
+                    Intent intent = new Intent(this, AlphabetGame.class);
+                    intent.putExtra("tripCode", tripCode);
+                    startActivity(intent);
                 }
-                // All players open AlphabetGame
-                Intent intent = new Intent(this, AlphabetGame.class);
-                intent.putExtra("tripCode", tripCode);
-                startActivity(intent);
-            });
+            }).addOnFailureListener(e ->
+                    Toast.makeText(this, "Failed to load Alphabet game: " + e.getMessage(), Toast.LENGTH_LONG).show()
+            );
         });
+
 
 
         licensePlateGameButton.setOnClickListener(v -> {
