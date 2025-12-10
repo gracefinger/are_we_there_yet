@@ -127,12 +127,34 @@ public class AlphabetGame extends AppCompatActivity {
                 gameStateRef.set(state)
                         .addOnSuccessListener(aVoid -> startRound())
                         .addOnFailureListener(e -> Toast.makeText(this, "Failed to init game state", Toast.LENGTH_LONG).show());
+//            } else {
+//                // Already exists: read current letter and round
+//                currentLetter = snapshot.getString("letter").charAt(0);
+//                roundNumber = snapshot.getLong("round").intValue();
+//                startRound();
+//            }
+
             } else {
                 // Already exists: read current letter and round
-                currentLetter = snapshot.getString("letter").charAt(0);
-                roundNumber = snapshot.getLong("round").intValue();
+                String letterStr = snapshot.getString("letter");
+
+                if (letterStr == null || letterStr.isEmpty()) {
+                    // Fix corrupted or empty state
+                    letterStr = String.valueOf(generateNewLetter());
+
+                    Map<String, Object> fix = new HashMap<>();
+                    fix.put("letter", letterStr);
+                    gameStateRef.update(fix);
+                }
+
+                currentLetter = letterStr.charAt(0);
+
+                Long roundLong = snapshot.getLong("round");
+                roundNumber = (roundLong != null ? roundLong.intValue() : 1);
+
                 startRound();
             }
+
         }).addOnFailureListener(e -> Toast.makeText(this, "Failed to load alphabet game: " + e.getMessage(), Toast.LENGTH_LONG).show());
     }
 
