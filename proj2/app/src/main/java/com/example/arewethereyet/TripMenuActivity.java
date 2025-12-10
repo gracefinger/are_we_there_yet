@@ -13,11 +13,14 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class TripMenuActivity extends AppCompatActivity {
 
@@ -100,10 +103,24 @@ public class TripMenuActivity extends AppCompatActivity {
         });
 
         alphabetGameButton.setOnClickListener(v -> {
-            Intent intent = new Intent(this, AlphabetGame.class);
-            intent.putExtra("tripCode", tripCode);
-            startActivity(intent);
+            DocumentReference gameStateRef = db.collection("trips").document(tripCode)
+                    .collection("alphabetGame").document("state");
+
+            gameStateRef.get().addOnSuccessListener(snapshot -> {
+                if (!snapshot.exists()) {
+                    // First player starts the game
+                    Map<String, Object> state = new HashMap<>();
+                    state.put("letter", "");
+                    state.put("round", 0);
+                    gameStateRef.set(state);
+                }
+                // All players open AlphabetGame
+                Intent intent = new Intent(this, AlphabetGame.class);
+                intent.putExtra("tripCode", tripCode);
+                startActivity(intent);
+            });
         });
+
 
         licensePlateGameButton.setOnClickListener(v -> {
             Intent intent = new Intent(this, LicensePlateGame.class);
