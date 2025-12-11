@@ -279,6 +279,7 @@ import androidx.lifecycle.ViewModelProvider;
 // You no longer need direct Firestore imports here, the ViewModel handles it.
 import com.example.arewethereyet.MainActivity;
 import com.example.arewethereyet.R;
+import com.example.arewethereyet.TripMenuActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
@@ -489,10 +490,9 @@ public class ISpyGuessActivity extends AppCompatActivity {
      * Navigates to the game over screen and clears the activity stack.
      */
     private void navigateToGameOver() {
-        Intent intent_game_over = new Intent(ISpyGuessActivity.this, MainActivity.class);
+        Intent intent_game_over = new Intent(ISpyGuessActivity.this, TripMenuActivity.class);
         intent_game_over.putExtra("game_id", gameId);
         intent_game_over.putExtra("trip_id", tripId);
-        intent_game_over.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent_game_over);
         finish();
     }

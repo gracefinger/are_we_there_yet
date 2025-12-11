@@ -262,7 +262,7 @@ public class ISpySpyActivity extends AppCompatActivity {
         // Observe the list of guesses and update the adapter
         gameViewModel.getGuesses().observe(this, guesses -> {
             if (guesses != null) {
-                Log.d(TAG, "New guesses received from ViewModel. Updating UI.");
+                Log.d("VIEWMODEL", "Guesses size: " + guesses.size());
                 adapter.setGuesses(guesses);
             }
         });
@@ -338,7 +338,6 @@ public class ISpySpyActivity extends AppCompatActivity {
     }
 
     private void navigateToGameOver() {
-        // ... same as before ...
         Intent intent_game_over = new Intent(ISpySpyActivity.this, TripMenuActivity.class);
         intent_game_over.putExtra("trip_id", tripId);
         startActivity(intent_game_over);

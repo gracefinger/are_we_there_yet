@@ -4,6 +4,8 @@ import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.ListenerRegistration;
 
 import com.google.firebase.firestore.CollectionReference;
@@ -45,6 +47,39 @@ public class ISpyGameController {
     public LiveData<Boolean> isRoundOver() { return _isRoundOver; }
     public LiveData<String> getCurrentRoundSpyId() { return _currentRoundSpyId; }
 
+//    public ISpyGameController(String game_id, String trip_id, String driverId) {
+//        FIRESTORE = FirebaseFirestore.getInstance();
+//        this.gameId = game_id;
+//        this.tripId = trip_id;
+//        this.driverId = driverId;
+//        this.gameRef = FIRESTORE.collection("i_spy_games").document(game_id);
+//        this.tripRef = FIRESTORE.collection("trips").document(trip_id);
+//        this.roundsCollectionRef = gameRef.collection("rounds");
+//
+//        // Use a transaction to atomically check for existence and create if necessary.
+//        FIRESTORE.runTransaction(transaction -> {
+//            // 1. Check if the game document exists.
+//            if (transaction.get(gameRef).exists()) {
+//                Log.d("Firestore", "Game document " + game_id + " already exists. Joining game.");
+//                return null; // Game exists, do nothing within the transaction
+//            } else {
+//                // 2. If it does not exist, initialize and set the game data using the transaction.
+//                Log.d("Firestore", "Game document " + game_id + " does not exist. Creating new game.");
+//                createGameTransaction(transaction); // Delegate to the logic above
+//                return null;
+//            }
+//        }).addOnSuccessListener(aVoid -> {
+//            // Success listener fires after the transaction is complete (or if the transaction did nothing).
+//            _isInitialized.postValue(true);
+//            attachGameListener();
+//        }).addOnFailureListener(e -> {
+//            Log.e("Firestore", "Failed to check/create game via transaction. CRITICAL ERROR.", e);
+//            _isInitialized.postValue(false);
+//        });
+//    }
+
+    // ISpyGameController.java (Constructor)
+
     public ISpyGameController(String game_id, String trip_id, String driverId) {
         FIRESTORE = FirebaseFirestore.getInstance();
         this.gameId = game_id;
@@ -56,24 +91,78 @@ public class ISpyGameController {
 
         // Use a transaction to atomically check for existence and create if necessary.
         FIRESTORE.runTransaction(transaction -> {
-            // 1. Check if the game document exists.
-            if (transaction.get(gameRef).exists()) {
-                Log.d("Firestore", "Game document " + game_id + " already exists. Joining game.");
-                return null; // Game exists, do nothing within the transaction
-            } else {
-                // 2. If it does not exist, initialize and set the game data using the transaction.
-                Log.d("Firestore", "Game document " + game_id + " does not exist. Creating new game.");
-                createGameTransaction(transaction); // Delegate to the logic above
-                return null;
-            }
-        }).addOnSuccessListener(aVoid -> {
-            // Success listener fires after the transaction is complete (or if the transaction did nothing).
-            _isInitialized.postValue(true);
-            attachGameListener();
-        }).addOnFailureListener(e -> {
-            Log.e("Firestore", "Failed to check/create game via transaction. CRITICAL ERROR.", e);
-            _isInitialized.postValue(false);
-        });
+                    // --- 1. SYNCHRONOUS READS ---
+                    // READ A: Check if the game document already exists.
+                    if (transaction.get(gameRef).exists()) {
+                        Log.d("Firestore", "Game document " + game_id + " already exists. Joining game.");
+                        return null; // Game exists, end transaction.
+                    }
+
+                    // READ B: If game does NOT exist, synchronously read the trip data.
+                    DocumentSnapshot tripSnapshot = transaction.get(tripRef);
+
+                    // --- 2. GAME CREATION LOGIC (SYNCHRONOUS) ---
+                    if (!tripSnapshot.exists()) {
+                        // Handle error without throwing an exception or starting async work
+                        Log.e("Firestore", "Cannot create game: Trip document " + tripId + " does not exist.");
+                        return null; // Abort transaction gracefully
+                    }
+
+                    List<String> playerIDs = (List<String>) tripSnapshot.get("members");
+                    if (playerIDs == null || playerIDs.isEmpty()) {
+                        Log.e("Firestore", "Cannot create game: No players found.");
+                        return null; // Abort transaction gracefully
+                    }
+
+                    // Prepare data (same logic as initializeNewGame)
+                    Map<String, Object> gamePlayerScores = new HashMap<>();
+                    ArrayList<String> roundOrder = new ArrayList<>();
+                    Map<DocumentReference, Map<String, Object>> roundsToCreate = new HashMap<>();
+
+                    for (String playerID : playerIDs) {
+                        if (playerID.equals(driverId)) continue;
+                        gamePlayerScores.put(playerID, 0);
+                        DocumentReference roundRef = roundsCollectionRef.document(); // Get a new ID
+                        roundOrder.add(roundRef.getId());
+
+                        Map<String, Object> roundData = new HashMap<>();
+                        roundData.put("spy", playerID);
+                        roundData.put("spyHasChosen", false);
+                        roundData.put("color", "");
+                        roundsToCreate.put(roundRef, roundData);
+                    }
+
+                    Map<String, Object> gameData = new HashMap<>();
+                    gameData.put("isActive", true);
+                    gameData.put("players", playerIDs);
+                    gameData.put("playerScores", gamePlayerScores);
+                    gameData.put("trip_id", this.tripId);
+                    gameData.put("roundOrder", roundOrder);
+                    gameData.put("currentRoundId", roundOrder.get(0));
+
+                    // --- 3. SYNCHRONOUS WRITES ---
+                    transaction.set(gameRef, gameData); // Set the new game document
+
+                    for (Map.Entry<DocumentReference, Map<String, Object>> entry : roundsToCreate.entrySet()) {
+                        transaction.set(entry.getKey(), entry.getValue()); // Set the round documents
+                    }
+
+                    Map<String, Object> tripData = new HashMap<>();
+                    tripData.put("active_game", gameId);
+                    transaction.update(tripRef, tripData); // Update the trip document
+
+                    Log.d("Game", "SUCCESS: Transaction prepared new game creation.");
+                    return null; // Transaction callback must return immediately after setting up writes
+                })
+                .addOnSuccessListener(aVoid -> {
+                    // This runs only AFTER the transaction has successfully committed
+                    _isInitialized.postValue(true);
+                    attachGameListener();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("Firestore", "Failed to check/create game via transaction. CRITICAL ERROR.", e);
+                    _isInitialized.postValue(false);
+                });
     }
 
     private void createGameTransaction(com.google.firebase.firestore.Transaction transaction) {
@@ -179,17 +268,37 @@ public class ISpyGameController {
             // Update LiveData with color
             _currentColor.postValue(roundSnapshot.getString("color"));
 
-            // Update LiveData with the list of guesses
+//            // Update LiveData with the list of guesses
+//            ArrayList<Object> guessesArray = (ArrayList<Object>) roundSnapshot.get("guesses");
+//            List<Guess> newGuesses = new ArrayList<>();
+//            if (guessesArray != null) {
+//                for (Object guessData : guessesArray) {
+//                    if (guessData instanceof Map) {
+//                        Map<String, String> map = (Map<String, String>) guessData;
+//                        newGuesses.add(new Guess(map.get("guess"), map.get("userID"), map.get("username")));
+//                    }
+//                }
+//            }
+//            _guesses.postValue(newGuesses);
+
             ArrayList<Object> guessesArray = (ArrayList<Object>) roundSnapshot.get("guesses");
             List<Guess> newGuesses = new ArrayList<>();
             if (guessesArray != null) {
                 for (Object guessData : guessesArray) {
                     if (guessData instanceof Map) {
-                        Map<String, String> map = (Map<String, String>) guessData;
-                        newGuesses.add(new Guess(map.get("guess"), map.get("userID"), map.get("username")));
+                        Map<String, Object> map = (Map<String, Object>) guessData;
+
+                        String guessText = (String) map.get("guess");
+                        String userID = (String) map.get("userID");
+                        String username = (String) map.get("username");
+
+                        if (guessText != null && userID != null && username != null) {
+                            newGuesses.add(new Guess(guessText, userID, username));
+                        }
                     }
                 }
             }
+            //Log.d("Guesses Received", "guesses: " + newGuesses.get(0).toString());
             _guesses.postValue(newGuesses);
         });
     }
