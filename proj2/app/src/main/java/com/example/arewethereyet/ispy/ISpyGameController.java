@@ -54,38 +54,48 @@ public class ISpyGameController {
         this.tripRef = FIRESTORE.collection("trips").document(trip_id);
         this.roundsCollectionRef = gameRef.collection("rounds");
 
-        // Check if the game document exists. If not, create it.
-        gameRef.get().addOnSuccessListener(documentSnapshot -> {
-            if (documentSnapshot.exists()) {
+        // Use a transaction to atomically check for existence and create if necessary.
+        FIRESTORE.runTransaction(transaction -> {
+            // 1. Check if the game document exists.
+            if (transaction.get(gameRef).exists()) {
                 Log.d("Firestore", "Game document " + game_id + " already exists. Joining game.");
-                _isInitialized.postValue(true);
-                attachGameListener();
-                // Game exists, do nothing. The controller is ready.
+                return null; // Game exists, do nothing within the transaction
             } else {
+                // 2. If it does not exist, initialize and set the game data using the transaction.
                 Log.d("Firestore", "Game document " + game_id + " does not exist. Creating new game.");
-                initializeNewGame(); // Call the creator method
+                createGameTransaction(transaction); // Delegate to the logic above
+                return null;
             }
+        }).addOnSuccessListener(aVoid -> {
+            // Success listener fires after the transaction is complete (or if the transaction did nothing).
+            _isInitialized.postValue(true);
+            attachGameListener();
         }).addOnFailureListener(e -> {
-            Log.e("Firestore", "Failed to check for game existence. This is a critical error.", e);
+            Log.e("Firestore", "Failed to check/create game via transaction. CRITICAL ERROR.", e);
+            _isInitialized.postValue(false);
         });
     }
 
-    private void initializeNewGame() {
+    private void createGameTransaction(com.google.firebase.firestore.Transaction transaction) {
+        // 1. Fetch Trip Document using the Transaction
+        DocumentReference tripRef = FIRESTORE.collection("trips").document(tripId);
         tripRef.get().addOnSuccessListener(tripSnapshot -> {
             if (!tripSnapshot.exists()) {
                 Log.e("Firestore", "Cannot create game: Trip document " + tripId + " does not exist.");
-                return;
+                _isInitialized.postValue(false); // Signal failure to the UI
+                return; // Exit if trip doesn't exist
             }
+
             List<String> playerIDs = (List<String>) tripSnapshot.get("members");
             if (playerIDs == null || playerIDs.isEmpty()) {
                 Log.e("Firestore", "Cannot create game: No players found in trip document.");
-                return;
+                _isInitialized.postValue(false); // Signal failure
+                return; // Exit if no players
             }
-            com.google.firebase.firestore.WriteBatch batch = FIRESTORE.batch();
 
-            // Prepare data for the new game document
             Map<String, Object> gamePlayerScores = new HashMap<>();
             ArrayList<String> roundOrder = new ArrayList<>();
+            Map<DocumentReference, Map<String, Object>> roundsToCreate = new HashMap<>();
 
             for (String playerID : playerIDs) {
                 if (playerID.equals(driverId)) continue;
@@ -98,8 +108,10 @@ public class ISpyGameController {
                 roundData.put("spy", playerID);
                 roundData.put("spyHasChosen", false);
                 roundData.put("color", "");
-                batch.set(roundRef, roundData);
+                roundsToCreate.put(roundRef, roundData); // Store round data to be written in the transaction
             }
+
+            // Prepare data for the new game document
             Map<String, Object> gameData = new HashMap<>();
             gameData.put("isActive", true);
             gameData.put("players", playerIDs);
@@ -107,25 +119,24 @@ public class ISpyGameController {
             gameData.put("trip_id", this.tripId);
             gameData.put("roundOrder", roundOrder); // The list of all round IDs in sequence
             gameData.put("currentRoundId", roundOrder.get(0)); // The ID of the FIRST round
-            batch.set(gameRef, gameData);
 
+            // 2. Perform Writes within the Transaction
+            // 2a. Set the new game document
+            transaction.set(gameRef, gameData);
+
+            // 2b. Set all the new round documents
+            for (Map.Entry<DocumentReference, Map<String, Object>> entry : roundsToCreate.entrySet()) {
+                transaction.set(entry.getKey(), entry.getValue());
+            }
+
+            // 2c. Update the trip document to point to the new game (critical update)
             Map<String, Object> tripData = new HashMap<>();
             tripData.put("active_game", gameId);
-            batch.update(tripRef, tripData);
-
-            batch.commit()
-                    .addOnSuccessListener(aVoid -> {
-                        Log.d("Game", "SUCCESS: Game document and all rounds created via batch write.");
-                        _isInitialized.postValue(true);
-                        attachGameListener();
-                    })
-                    .addOnFailureListener(e -> {
-                        Log.e("Firestore", "CRITICAL: Failed to commit game creation batch.", e);
-                        _isInitialized.postValue(false);
-                    });
+            transaction.update(tripRef, tripData);
 
         }).addOnFailureListener(e -> {
-            Log.e("Firestore", "Trip fetch error during game creation", e);
+            // This is necessary to handle the case where the trip fetch fails
+            Log.e("Firestore", "Trip fetch error during game creation inside transaction", e);
             _isInitialized.postValue(false);
         });
     }
