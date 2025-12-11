@@ -26,15 +26,14 @@
             android:layout_marginEnd="10dp"
             android:text="I-Spy something..."
             android:textColor="@color/light_gray"
-            android:textSize="30sp" />
+            android:textSize="28sp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="BLUE"
-            android:textColor="@color/white"
-            android:background="@color/blue"
-            android:textSize="40sp" />
+        <Spinner
+            android:id="@+id/colorSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:spinnerMode="dropdown"/>
+
     </LinearLayout>
 
     <LinearLayout
@@ -51,12 +50,14 @@
         app:layout_constraintEnd_toEndOf="parent">
 
         <TextView
+            android:id="@+id/incoming_guesses"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
             android:text="Incoming Guesses:"
             android:textColor="@color/light_gray"
             android:textSize="30sp" />
+
     </LinearLayout>
 
     <LinearLayout
@@ -70,82 +71,15 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <LinearLayout
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler_guesses"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="8dp"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/tv_player1_name"
-                android:layout_width="100dp"
-                android:layout_height="wrap_content"
-                android:text="Kate"
-                android:textColor="@color/light_gray"
-                android:textSize="18sp"
-                android:layout_marginEnd="10dp" />
-
-            <Button
-                android:id="@+id/btn1_guess"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:backgroundTint="@color/light_brown"
-                android:text="the sky"
-                android:textSize="18sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="8dp"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/tv_player2_name"
-                android:layout_width="100dp"
-                android:layout_height="wrap_content"
-                android:text="Marina"
-                android:textColor="@color/light_gray"
-                android:textSize="18sp"
-                android:layout_marginEnd="10dp" />
-
-            <Button
-                android:id="@+id/btn2_guess"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:backgroundTint="@color/light_brown"
-                android:text="my shirt"
-                android:textSize="18sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="8dp"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/tv_player3_name"
-                android:layout_width="100dp"
-                android:layout_height="wrap_content"
-                android:text="Gracie"
-                android:textColor="@color/light_gray"
-                android:textSize="18sp"
-                android:layout_marginEnd="10dp" />
-
-            <Button
-                android:id="@+id/btn3_guess"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:backgroundTint="@color/light_brown"
-                android:text="the lake"
-                android:textSize="18sp" />
-        </LinearLayout>
+            app:layout_constraintTop_toBottomOf="@id/incoming_guesses"
+            app:layout_constraintBottom_toBottomOf="parent"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:layout_marginTop="10dp" />
     </LinearLayout>
-
-
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -2,12 +2,17 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="gray">#FF787276</color>
     <color name="btn_unenabled">#C4A484</color>
     <color name="btn_enabled">#ABCDEF</color>
-    <color name="blue">#FF0000FF</color>
     <color name="light_blue">#8FE3FA</color>
-    <color name="dark_green">#FF0D3B1C</color>
-    <color name="red">#FFFF554F</color>
     <color name="light_gray">#FFBDBDBD</color>
     <color name="light_brown">#FF795548</color>
+    <color name="red">#FFFF554F</color>
+    <color name="orange">#FFE77D22</color>
+    <color name="yellow">#FFFFDA03</color>
+    <color name="green">#FF008000</color>
+    <color name="dark_green">#FF0D3B1C</color>
+    <color name="blue">#FF0000FF</color>
+    <color name="purple">#FF6C3BAA</color>
 </resources>
