@@ -82,14 +82,4 @@ public class GuessAdapter extends RecyclerView.Adapter<GuessAdapter.ViewHolder> 
         this.guesses.addAll(newList);
         notifyDataSetChanged();
     }
-
-    public void addItem(Guess guess) {
-        guesses.add(guess);
-        notifyItemInserted(guesses.size() - 1);
-    }
-
-    public void removeItem(int position) {
-        guesses.remove(position);
-        notifyItemRemoved(position);
-    }
 }

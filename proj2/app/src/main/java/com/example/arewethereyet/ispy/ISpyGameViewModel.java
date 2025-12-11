@@ -1,7 +1,8 @@
 package com.example.arewethereyet.ispy;
 
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.ViewModel;import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.MutableLiveData;
 
 import java.util.List;
 
@@ -12,11 +13,11 @@ public class ISpyGameViewModel extends ViewModel {
 
     public ISpyGameViewModel() {}
 
-    public void init(String gameId, String tripId, String driverId) {
+    public void init(String gameId, String tripId, String driverId, String currentUserId) {
         if (gameController != null) {
             return;
         }
-        gameController = new ISpyGameController(gameId, tripId, driverId);
+        gameController = new ISpyGameController(gameId, tripId, driverId, currentUserId);
         isInitializedLiveData = (MutableLiveData<Boolean>) gameController.isInitialized();
     }
 
@@ -49,6 +50,11 @@ public class ISpyGameViewModel extends ViewModel {
 
     public LiveData<String> getCurrentRoundId() {
         return gameController.getCurrentRoundId();
+    }
+
+    // NEW: Expose the current player's score from the controller
+    public LiveData<Long> getCurrentPlayerScore() {
+        return gameController.getCurrentPlayerScore();
     }
 
     public void setSpyColor(String color) {

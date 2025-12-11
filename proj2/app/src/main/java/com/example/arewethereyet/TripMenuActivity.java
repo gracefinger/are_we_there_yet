@@ -228,7 +228,7 @@ public class TripMenuActivity extends AppCompatActivity {
         }
 
         // Initialize the ViewModel with the game ID from the trip document.
-        gameViewModel.init(gameId, tripCode, driverId);
+        gameViewModel.init(gameId, tripCode, driverId, currentUserId);
 
         final Observer<Boolean> gameReadyObserver = new Observer<Boolean>() {
             @Override
