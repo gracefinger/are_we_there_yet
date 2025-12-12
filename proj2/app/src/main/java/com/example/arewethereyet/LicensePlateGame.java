@@ -1,6 +1,13 @@
 package com.example.arewethereyet;
 
+import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.location.Address;
+import android.location.Geocoder;
+import android.location.Location;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -12,12 +19,20 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 
+import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.android.gms.maps.model.LatLng;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
@@ -56,6 +71,10 @@ public class LicensePlateGame extends AppCompatActivity {
             4, 3, 1, 2, 2, 3, 4, 3,
             4, 3, 1, 2};
 
+    private FusedLocationProviderClient fusedLocationClient;
+
+    LatLng ulocation;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,7 +94,7 @@ public class LicensePlateGame extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
         currentUserId = FirebaseAuth.getInstance().getUid();
 
-        setScoreMultipliers();
+        getLocation();
         setStateVisibilities();
         loadTripScore();
 
@@ -194,13 +213,91 @@ public class LicensePlateGame extends AppCompatActivity {
     /**
      * Sets the score multipliers for each state
      */
-    public void setScoreMultipliers() {
-        scoreMultipliers = new HashMap<String, Integer>();
-        for(int i = 0; i < 50; i++) {
-//            If integrating Google maps, this function will iterate through the alphabetical
-//     * list of states, calculate how far they are from the current location, and set the
-//     * multipliers based on that. Currently, it just sets the default score multipliers
-            scoreMultipliers.put(statesAlphabetically[i], defaultMultipliers[i]);
+    public void setScoreMultipliers(boolean locationOn) {
+        scoreMultipliers = new HashMap<>();
+
+        if (locationOn) {
+            SharedPreferences prefs = LicensePlateGame.this.getSharedPreferences("Multipliers", Context.MODE_PRIVATE);
+
+            //use last multipliers in sharedpreferences while waiting for geocoder
+            for (String s : statesAlphabetically) {
+                int mult = prefs.getInt(s, 1);
+                scoreMultipliers.put(s, mult);
+            }
+
+            SharedPreferences.Editor editor = prefs.edit();
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            executor.execute(() -> {
+                Geocoder geocoder = new Geocoder(LicensePlateGame.this);
+
+                List<Address> addresses = null;
+                try {
+                    addresses = geocoder.getFromLocation(ulocation.latitude, ulocation.longitude, 1);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+                String yourState = "";
+                if (addresses != null && !addresses.isEmpty()) {
+                    yourState = addresses.get(0).getAdminArea();
+                    Log.d("State", "You're in: " + yourState);
+                }
+
+                for (int i = 0; i < 50; i++) {
+                    if(!statesAlphabetically[i].equals(yourState)) {
+                        try {
+                            List<Address> addressList =
+                                    geocoder.getFromLocationName(statesAlphabetically[i] + " USA", 1);
+
+                            if (addressList != null && !addressList.isEmpty()) {
+                                Address add = addressList.get(0);
+                                float[] results = new float[1];
+                                Location.distanceBetween(
+                                        ulocation.latitude,
+                                        ulocation.longitude,
+                                        add.getLatitude(),
+                                        add.getLongitude(),
+                                        results
+                                );
+                                float distKm = results[0] / 1000f;
+                                int mult;
+                                if(distKm < 500) {
+                                    mult = 1;
+                                } else if(distKm < 1000) {
+                                    mult = 2;
+                                } else if(distKm < 1500) {
+                                    mult = 3;
+                                } else if(distKm < 2000) {
+                                    mult = 4;
+                                } else {
+                                    mult = 5;
+                                }
+                                scoreMultipliers.put(statesAlphabetically[i], mult);
+                                editor.putInt(statesAlphabetically[i], mult);
+                                Log.i("LOCATION", "Distance to " + statesAlphabetically[i] + ": " + distKm);
+                            }
+                        } catch (IOException e) {
+                            Log.e("Geocoder", "Error", e);
+                        }
+                    } else {
+                        scoreMultipliers.put(statesAlphabetically[i], 1);
+                    }
+
+
+                }
+
+                editor.apply();
+                // Update UI on main thread
+//                runOnUiThread(() -> {
+//                    Toast.makeText(LicensePlateGame.this, "Your multipliers are updated", Toast.LENGTH_LONG).show();
+//                });
+            });
+        } else {
+            for (int i = 0; i < 50; i++) {
+                scoreMultipliers.put(statesAlphabetically[i], defaultMultipliers[i]);
+            }
+            Toast.makeText(this,
+                    "Warning: Not allowing location permissions will get you less points",
+                    Toast.LENGTH_LONG).show();
         }
     }
 
@@ -278,4 +375,61 @@ public class LicensePlateGame extends AppCompatActivity {
                     }
                 });
     }
+
+    private void getLocation() {
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
+        if (ActivityCompat.checkSelfPermission(LicensePlateGame.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            Log.w("LOCATION", "No permissions");
+            ActivityCompat.requestPermissions(
+                    this,
+                    new String[]{
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                    },
+                    1001 // your request code
+            );
+
+            setScoreMultipliers(false);
+
+            return;
+
+        }
+        fusedLocationClient.getLastLocation()
+                .addOnSuccessListener(LicensePlateGame.this, new OnSuccessListener<Location>() {
+                    @Override
+                    public void onSuccess(Location location) {
+                        // Got last known location. In some rare situations this can be null.
+                        if (location != null) {
+                            ulocation = new LatLng(location.getLatitude(), location.getLongitude());
+                            Log.v("LOCATION", String.valueOf(ulocation));
+                            setScoreMultipliers(true);
+                        }
+                        else {
+                            Log.i("LOCATION", "location null");
+                            setScoreMultipliers(false);
+                        }
+                    }
+                }
+                ).addOnFailureListener(LicensePlateGame.this, new OnFailureListener() {
+                    @Override
+                    public void onFailure(@NonNull Exception e) {
+                        Log.w("LOCATION", "Failure");
+                        setScoreMultipliers(false);
+                    }
+                });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == 1001) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                getLocation(); // retry now that permission is granted
+            } else {
+                Log.w("LOCATION", "User denied location permission");
+            }
+        }
+    }
+
 }
