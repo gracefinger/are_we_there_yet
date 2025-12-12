@@ -53,6 +53,8 @@
             android:name=".LicensePlateGame"
             android:exported="true">
         </activity>
+        <activity android:name=".ispy.ISpySpyActivity" />
+        <activity android:name=".ispy.ISpyGuessActivity"/>
     </application>
 
 </manifest>
