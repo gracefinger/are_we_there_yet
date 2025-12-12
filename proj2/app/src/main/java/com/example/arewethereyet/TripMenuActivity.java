@@ -22,6 +22,7 @@ import com.example.arewethereyet.ispy.ISpySpyActivity;
 import com.example.arewethereyet.User;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -125,6 +126,20 @@ public class TripMenuActivity extends AppCompatActivity {
                     .addOnFailureListener(e ->
                             Toast.makeText(this, "Failed to mark trip as completed: " + e.getMessage(), Toast.LENGTH_SHORT).show()
                     );
+
+            //delete all state clicks associated with that trip
+            db.collection("state_clicks")
+                    .whereEqualTo("tripCode", tripCode)
+                    .get()
+                    .addOnSuccessListener(snapshot -> {
+                        for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                            doc.getReference().delete();
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e("Firestore", "Error deleting documents", e);
+                    });
+
         });
 
         licensePlateGameButton.setOnClickListener(v -> {
