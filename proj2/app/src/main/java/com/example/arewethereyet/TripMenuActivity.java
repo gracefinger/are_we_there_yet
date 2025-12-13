@@ -3,7 +3,6 @@ package com.example.arewethereyet;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,23 +15,25 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.arewethereyet.ispy.ISpyGameViewModel;
 import com.example.arewethereyet.ispy.ISpyGameController;
-import com.example.arewethereyet.ispy.ISpyGameViewModel;
 import com.example.arewethereyet.ispy.ISpyGuessActivity;
 import com.example.arewethereyet.ispy.ISpySpyActivity;
-import com.example.arewethereyet.User;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
-import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
 import java.util.List;
 import androidx.lifecycle.Observer;
 import java.util.Random;
 
+/**
+ * TripMenuActivity is the main menu a user sees once they have entered a trip.
+ * From here they can start new games, view leaderboards, or end the trip, if
+ * they are the driver. It is also from this menu that the trip Leader can
+ * switch Drivers.
+ */
 public class TripMenuActivity extends AppCompatActivity {
 
     private static final String TAG = "TripMenuActivity";
@@ -59,6 +60,9 @@ public class TripMenuActivity extends AppCompatActivity {
     private boolean isGameStarting = false;
 
     @Override
+    /**
+     * Called when the activity is first created.
+     */
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_trip_menu);
@@ -82,6 +86,9 @@ public class TripMenuActivity extends AppCompatActivity {
                 });
     }
 
+    /**
+     * This helper method initializes the UI elements.
+     */
     private void initViews() {
         tripNameTextView = findViewById(R.id.tripNameTextView);
         tripCodeTextView = findViewById(R.id.tripCodeTextView);
@@ -96,6 +103,9 @@ public class TripMenuActivity extends AppCompatActivity {
         viewLeaderboardButton = findViewById(R.id.viewLeaderboardButton);
     }
 
+    /**
+     * This helper method sets up the click listeners for the buttons.
+     */
     private void setupClickListeners() {
         changeDriverButton.setOnClickListener(v -> {
             if (!currentUserId.equals(leaderId)) {
@@ -301,6 +311,10 @@ public class TripMenuActivity extends AppCompatActivity {
         gameViewModel.isInitialized().observeForever(gameReadyObserver);
     }
 
+    /**
+     * Generates a random 10-character string.
+     * @return the generated gameID for the ISpy game
+     */
     private String generateISpyGameCode() {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         StringBuilder code = new StringBuilder();

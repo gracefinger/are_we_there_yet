@@ -16,6 +16,9 @@ import com.example.arewethereyet.R;
 import com.example.arewethereyet.TripMenuActivity;
 import com.google.firebase.auth.FirebaseAuth;
 
+/**
+ * Activity for submitting guesses in an ISpy game.
+ */
 public class ISpyGuessActivity extends AppCompatActivity {
 
     private static final String TAG = "ISpyGuessActivity";
@@ -36,6 +39,9 @@ public class ISpyGuessActivity extends AppCompatActivity {
     private String currentUserName;
 
     @Override
+    /**
+     * Called when the activity is first created.
+     */
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.i_spy_guess);
@@ -71,6 +77,9 @@ public class ISpyGuessActivity extends AppCompatActivity {
         setupClickListeners();
     }
 
+    /**
+     * Observes the ViewModel for changes to the game state.
+     */
     private void observeViewModel() {
         // Observe initialization status to enable UI
         gameViewModel.isInitialized().observe(this, isReady -> {
@@ -119,6 +128,9 @@ public class ISpyGuessActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Sets up click listeners for the submit guess button.
+     */
     private void setupClickListeners() {
         submitGuessBtn.setOnClickListener(v -> {
             String guessText = guessEditText.getText().toString().trim();
@@ -138,7 +150,7 @@ public class ISpyGuessActivity extends AppCompatActivity {
     }
 
     /**
-     * Navigates to the game over screen and clears the activity stack.
+     * Navigates back to the TripMenuActivity screen and clears the activity stack.
      */
     private void navigateToGameOver() {
         Intent intent_game_over = new Intent(this, TripMenuActivity.class);

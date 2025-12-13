@@ -20,6 +20,9 @@ import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
 
+/**
+ * Activity for the spy in an ISpy game.
+ */
 public class ISpySpyActivity extends AppCompatActivity {
 
     private static final String TAG = "ISpySpyActivity";
@@ -37,6 +40,9 @@ public class ISpySpyActivity extends AppCompatActivity {
     private String currentUserId;
 
     @Override
+    /**
+     * Called when the activity is first created.
+     */
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.i_spy_spy);
@@ -60,6 +66,9 @@ public class ISpySpyActivity extends AppCompatActivity {
         observeViewModel();
     }
 
+    /**
+     * Observes the ViewModel for changes to the game state.
+     */
     private void observeViewModel() {
         // Observe the list of guesses and update the adapter
         gameViewModel.getGuesses().observe(this, guesses -> {
@@ -94,6 +103,9 @@ public class ISpySpyActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Sets up the RecyclerView for displaying guesses.
+     */
     private void setupRecyclerView() {
         recyclerView = findViewById(R.id.recycler_guesses);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
@@ -101,6 +113,9 @@ public class ISpySpyActivity extends AppCompatActivity {
         recyclerView.setAdapter(adapter);
     }
 
+    /**
+     * Sets up the color spinner for selecting a color.
+     */
     private void setupColorSpinner() {
         colorSpinner = findViewById(R.id.colorSpinner);
         colorSpinner.setEnabled(false);
@@ -124,6 +139,10 @@ public class ISpySpyActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Called when a guess is clicked.
+     * @param guess The correct guess.
+     */
     private void onGuessClick(Guess guess) {
         Log.d(TAG, "Correct guess clicked. Telling ViewModel.");
         ISpyGameController controller = gameViewModel.getGameController();
@@ -131,6 +150,9 @@ public class ISpySpyActivity extends AppCompatActivity {
         controller.advanceToNextRound();
     }
 
+    /**
+     * Navigates back to the TripMenuActivity screen and clears the activity stack.
+     */
     private void navigateToGameOver() {
         Intent intent_game_over = new Intent(ISpySpyActivity.this, TripMenuActivity.class);
         intent_game_over.putExtra("trip_id", tripId);

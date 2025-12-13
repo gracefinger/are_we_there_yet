@@ -17,6 +17,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller for an ISpy game.
+ */
 public class ISpyGameController {
     private FirebaseFirestore FIRESTORE;
     private String gameId;
@@ -49,6 +52,14 @@ public class ISpyGameController {
     public LiveData<String> getCurrentRoundSpyId() { return _currentRoundSpyId; }
     public LiveData<Long> getCurrentPlayerScore() { return _currentPlayerScore; }
 
+    /**
+     * Constructor for an ISpyGameController. Initializes a new game in Firebase if
+     * the game does not already exist. Otherwise, joins an existing game.
+     * @param game_id the ID of the game to create/join
+     * @param trip_id the trip that this game belongs to
+     * @param driverId the ID of the driver for this trip
+     * @param currentUserId the current userID of the user who calls this method
+     */
     public ISpyGameController(String game_id, String trip_id, String driverId, String currentUserId) {
         FIRESTORE = FirebaseFirestore.getInstance();
         this.gameId = game_id;
@@ -131,6 +142,9 @@ public class ISpyGameController {
                 });
     }
 
+    /**
+     * Attaches a listener to the game document.
+     */
     private void attachGameListener() {
         if (gameListener != null) gameListener.remove(); // Avoid duplicate listeners
         gameListener = gameRef.addSnapshotListener((gameSnapshot, e) -> {
@@ -160,6 +174,10 @@ public class ISpyGameController {
         });
     }
 
+    /**
+     * Attaches a listener to the round document.
+     * @param roundRef the document reference to the current round
+     */
     private void attachRoundListener(DocumentReference roundRef) {
         if (roundListener != null) roundListener.remove(); // Avoid duplicate listeners
         roundListener = roundRef.addSnapshotListener((roundSnapshot, e) -> {
@@ -195,6 +213,10 @@ public class ISpyGameController {
         });
     }
 
+    /**
+     * Sets the color of the spy.
+     * @param color the color to set
+     */
     public void setSpyColor(String color) {
         // Get the current round ID from the LiveData
         String roundId = _currentRoundId.getValue();
@@ -209,11 +231,17 @@ public class ISpyGameController {
         }
     }
 
+    /**
+     *  Destroys the listeners.
+     */
     public void cleanupListeners() {
         if (gameListener != null) gameListener.remove();
         if (roundListener != null) roundListener.remove();
     }
 
+    /**
+     * Advances player to the next round.
+     */
     public void advanceToNextRound() {
         gameRef.get().addOnSuccessListener(gameSnapshot -> {
             if (!gameSnapshot.exists()) return;
@@ -256,6 +284,10 @@ public class ISpyGameController {
         // Update user game score
         gameRef.update("playerScores." + userID, FieldValue.increment(1));    }
 
+    /**
+     * Parses and submits a guess to the current round in Firestore.
+     * @param guess the Guess object to be submitted
+     */
     public void submitGuess(Guess guess) {
         gameRef.get()
                 .addOnSuccessListener(gameSnapshot -> {
@@ -273,10 +305,18 @@ public class ISpyGameController {
                 .addOnFailureListener(e -> Log.e("Firestore", "Could not get current round.", e));
     }
 
+    /**
+     * Getter for the game reference.
+     * @return the game reference.
+     */
     public DocumentReference getGameRef() {
         return gameRef;
     }
 
+    /**
+     * Getter for the rounds collection reference.
+     * @return the rounds collection reference.
+     */
     public CollectionReference getRoundsCollectionRef() {
         return roundsCollectionRef;
     }
