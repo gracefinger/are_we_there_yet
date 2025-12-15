@@ -100,6 +100,10 @@ public class LicensePlateGame extends AppCompatActivity {
 
     }
 
+    /**
+     * Onclick for state buttons
+     * @param view state button
+     */
     public void onStateClick(View view) {
         Button clickedButton = (Button) view;
         String state = clickedButton.getText().toString();
@@ -112,6 +116,10 @@ public class LicensePlateGame extends AppCompatActivity {
         }
     }
 
+    /**
+     * On click for entering other plate
+     * @param view button
+     */
     public void onOtherClick(View view) {
         String plate = otherPlate.getText().toString();
         String oldText = plateView.getText().toString();
@@ -376,6 +384,9 @@ public class LicensePlateGame extends AppCompatActivity {
                 });
     }
 
+    /**
+     * Get the user's location
+     */
     private void getLocation() {
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
         if (ActivityCompat.checkSelfPermission(LicensePlateGame.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
