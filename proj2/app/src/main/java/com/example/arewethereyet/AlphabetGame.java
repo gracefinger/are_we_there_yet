@@ -34,6 +34,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * AlphabetGame is a multiplayer word game where players submit words starting with a given letter.
+ * The game consists of 5 rounds, each with a different letter. Players earn points for submitting
+ * the longest word in each round.
+ */
 public class AlphabetGame extends AppCompatActivity {
 
     private TextView currentLetterText, currentGuessText, lengthText;
@@ -65,6 +70,14 @@ public class AlphabetGame extends AppCompatActivity {
     private boolean isFinishing = false;
     private ListenerRegistration gameStateListener;
 
+    /**
+     * Called when the activity is first created.
+     * Initializes the game interface, loads resources, and sets up Firebase listeners.
+     *
+     * @param savedInstanceState If the activity is being re-initialized after previously
+     *                           being shut down then this Bundle contains the data it most
+     *                           recently supplied.
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -148,6 +161,10 @@ public class AlphabetGame extends AppCompatActivity {
         submitButton.setOnClickListener(this::onSubmitClick);
     }
 
+    /**
+     * Loads the dictionary from the raw resource file into a HashSet for quick word validation.
+     * The dictionary file should contain one word per line in lowercase.
+     */
     private void loadDictionary() {
         try {
             InputStream is = getResources().openRawResource(R.raw.words);
@@ -163,6 +180,10 @@ public class AlphabetGame extends AppCompatActivity {
         }
     }
 
+    /**
+     * Loads the player's current score from the trip document in Firestore.
+     * Displays the starting score to the player.
+     */
     private void loadTripScore() {
         DocumentReference dr = db.collection("trips").document(tripCode);
         dr.get().addOnSuccessListener(documentSnapshot -> {
@@ -177,6 +198,11 @@ public class AlphabetGame extends AppCompatActivity {
         }).addOnFailureListener(e -> Log.w("FirestoreData", "Error getting trip document", e));
     }
 
+    /**
+     * Sets up a Firestore snapshot listener to monitor changes to the game state.
+     * This listener updates the UI when the current letter or round changes,
+     * and handles game termination when the game is marked as inactive.
+     */
     private void setupGameStateListener() {
         DocumentReference gameRef = db.collection("alphabet_games").document(gameId);
 
@@ -233,12 +259,21 @@ public class AlphabetGame extends AppCompatActivity {
         });
     }
 
+    /**
+     * Starts a new round by updating the UI and starting the round timer.
+     */
     private void startRound() {
         currentLetterText.setText(String.valueOf(currentLetter));
         roundProgressBar.setProgress(100);
         startNewRoundTimer();
     }
 
+    /**
+     * Handles the submit button click event.
+     * Validates the submitted word and saves it if valid.
+     *
+     * @param v The view that was clicked (the submit button)
+     */
     public void onSubmitClick(View v) {
         String word = wordInput.getText().toString().trim().toLowerCase();
 
@@ -271,14 +306,26 @@ public class AlphabetGame extends AppCompatActivity {
         saveGuess(word);
     }
 
+    /**
+     * Updates the display showing the player's current longest word for this round.
+     */
     private void updateLongestWordDisplay() {
         currentGuessText.setText(longestWord.isEmpty() ? "---" : longestWord);
     }
 
+    /**
+     * Updates the display showing the length of the player's current longest word.
+     *
+     * @param length The length of the current longest word
+     */
     private void updateLengthDisplay(int length) {
         lengthText.setText(String.valueOf(length));
     }
 
+    /**
+     * Starts a new round timer that counts down from ROUND_INTERVAL (15 seconds).
+     * Updates the progress bar in real-time and triggers endRound() when time expires.
+     */
     private void startNewRoundTimer() {
         handler.removeCallbacks(progressRunnable);
 
@@ -303,6 +350,11 @@ public class AlphabetGame extends AppCompatActivity {
         handler.post(progressRunnable);
     }
 
+    /**
+     * Ends the current round when the timer expires.
+     * Saves the round result, determines winners, and either starts the next round
+     * or ends the game if this was the final round.
+     */
     private void endRound() {
         if (isFinishing) return;
 
@@ -376,6 +428,11 @@ public class AlphabetGame extends AppCompatActivity {
         });
     }
 
+    /**
+     * Saves a player's word guess to Firestore.
+     *
+     * @param word The word to save
+     */
     private void saveGuess(String word) {
         Map<String, Object> data = new HashMap<>();
         data.put("player", currentUserId);
@@ -392,6 +449,14 @@ public class AlphabetGame extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(this, "ERROR: could not save guess", Toast.LENGTH_LONG).show());
     }
 
+    /**
+     * Saves the player's final word for the round to Firestore.
+     * This is called at the end of each round to record the player's longest word.
+     *
+     * @param longestWord The player's longest word for this round
+     * @param round The round number
+     * @param onComplete Callback to execute after the save operation completes
+     */
     private void saveRoundResult(String longestWord, int round, Runnable onComplete) {
         Map<String, Object> data = new HashMap<>();
         data.put("player", currentUserId);
@@ -408,6 +473,13 @@ public class AlphabetGame extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(this, "ERROR: could not save round result", Toast.LENGTH_LONG).show());
     }
 
+    /**
+     * Determines the winner(s) of a round by finding the player(s) with the longest word.
+     * Awards 3 points to each winner.
+     *
+     * @param round The round number to determine winners for
+     * @param listener Callback to receive the set of winning player IDs
+     */
     private void determineRoundWinner(int round, OnWinnerDeterminedListener listener) {
         db.collection("alphabet_guesses")
                 .whereEqualTo("gameId", gameId)
@@ -446,6 +518,10 @@ public class AlphabetGame extends AppCompatActivity {
                 .addOnFailureListener(e -> listener.onWinnerDetermined(new HashSet<>()));
     }
 
+    /**
+     * Ends the game and returns to the TripMenuActivity.
+     * Clears the active_game field from the trip document and displays the final score.
+     */
     private void gameOver() {
         handler.removeCallbacks(progressRunnable);
         Toast.makeText(this, "Game Over! Final Score: " + score, Toast.LENGTH_LONG).show();
@@ -473,6 +549,10 @@ public class AlphabetGame extends AppCompatActivity {
         }, 2000);
     }
 
+    /**
+     * Cleans up resources when the activity is destroyed.
+     * Removes the timer handler callbacks and the Firestore listener.
+     */
     @Override
     protected void onDestroy() {
         super.onDestroy();
@@ -482,6 +562,14 @@ public class AlphabetGame extends AppCompatActivity {
         }
     }
 
+    /**
+     * Adds points to a player's score in both the trip scores and global user scores.
+     * This is a static method that can be called from anywhere in the app.
+     *
+     * @param tripCode The trip code identifier
+     * @param userId The user ID to award points to
+     * @param points The number of points to add
+     */
     public static void addPointsToTrip(String tripCode, String userId, int points) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
@@ -496,7 +584,15 @@ public class AlphabetGame extends AppCompatActivity {
                 .addOnFailureListener(e -> Log.e("AlphabetGame", "Failed to update global score: " + e.getMessage()));
     }
 
+    /**
+     * Listener interface for receiving round winner determination results.
+     */
     interface OnWinnerDeterminedListener {
+        /**
+         * Called when round winners have been determined.
+         *
+         * @param winnerWords A set of player IDs who won the round (submitted the longest word)
+         */
         void onWinnerDetermined(HashSet<String> winnerWords);
     }
 
