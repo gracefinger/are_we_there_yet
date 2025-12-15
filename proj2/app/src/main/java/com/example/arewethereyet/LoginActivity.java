@@ -27,6 +27,14 @@ public class LoginActivity extends AppCompatActivity {
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
+    /**
+     * Called when the activity is created.
+     * Initializes Firebase authentication, sets up the login UI,
+     * validates user input, handles login attempts, and navigates
+     * to the HomeActivity on successful authentication.
+     *
+     * @param savedInstanceState previously saved state, if any
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

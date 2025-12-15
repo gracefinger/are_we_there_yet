@@ -24,9 +24,14 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
-import androidx.lifecycle.Observer;
+import java.util.Map;
 import java.util.Random;
+
+import androidx.lifecycle.Observer;
 
 /**
  * TripMenuActivity is the main menu a user sees once they have entered a trip.
@@ -152,6 +157,35 @@ public class TripMenuActivity extends AppCompatActivity {
 
         });
 
+        alphabetGameButton.setOnClickListener(v -> {
+            Log.d(TAG, "=== ALPHABET BUTTON CLICKED ===");
+
+            if (isGameStarting) {
+                Log.d(TAG, "Game already starting, ignoring click");
+                return;
+            }
+
+            if (currentUserId.equals(driverId)) {
+                Log.d(TAG, "Driver cannot start games");
+                Toast.makeText(this, "Driver cannot play games!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            isGameStarting = true; // Set this immediately
+            Log.d(TAG, "isGameStarting set to true");
+
+            Toast.makeText(this, "Starting Alphabet game...", Toast.LENGTH_SHORT).show();
+            alphabetGameButton.setEnabled(false);
+            alphabetGameButton.setAlpha(0.5f);
+
+            // Generate a unique game ID for the Alphabet game
+            String newGameId = "ALPHABET_" + generateGameCode();
+            Log.d(TAG, "Generated game ID: " + newGameId);
+
+            // First create the game document in alphabet_games collection
+            createAlphabetGame(newGameId);
+        });
+
         licensePlateGameButton.setOnClickListener(v -> {
             Intent intent = new Intent(this, LicensePlateGame.class);
             intent.putExtra("tripCode", tripCode);
@@ -183,6 +217,86 @@ public class TripMenuActivity extends AppCompatActivity {
             intent.putExtra("tripCode", tripCode);
             startActivity(intent);
         });
+    }
+
+    /**
+     * Creates a new Alphabet game document in Firestore
+     */
+    private void createAlphabetGame(String gameId) {
+        Log.d(TAG, "=== CREATING ALPHABET GAME ===");
+        Log.d(TAG, "Game ID: " + gameId);
+        Log.d(TAG, "Trip Code: " + tripCode);
+        Log.d(TAG, "Current User ID: " + currentUserId);
+        Log.d(TAG, "Current Username: " + currentUsername);
+
+        // First, check if db is initialized
+        if (db == null) {
+            Log.e(TAG, "Firestore db is null!");
+            Toast.makeText(this, "Database error", Toast.LENGTH_SHORT).show();
+            alphabetGameButton.setEnabled(true);
+            alphabetGameButton.setAlpha(1.0f);
+            isGameStarting = false;
+            return;
+        }
+
+        // Create list of all letters and shuffle
+        List<Character> allLetters = Arrays.asList('A','B','C','D','E','F','G','H','I','J','K','L','M',
+                'N','O','P','Q','R','S','T','U','V','W','X','Y','Z');
+        Collections.shuffle(allLetters);
+        char firstLetter = allLetters.get(0);
+
+        Log.d(TAG, "First letter will be: " + firstLetter);
+
+        Map<String, Object> gameData = new HashMap<>();
+        gameData.put("gameId", gameId);
+        gameData.put("tripCode", tripCode);
+        gameData.put("currentLetter", String.valueOf(firstLetter));
+        gameData.put("currentRound", 1);
+        gameData.put("totalRounds", 5);
+        gameData.put("isActive", true);
+        gameData.put("lettersUsed", String.valueOf(firstLetter));
+        gameData.put("createdAt", FieldValue.serverTimestamp());
+        gameData.put("createdBy", currentUserId);
+        gameData.put("createdByName", currentUsername);
+
+        Log.d(TAG, "Setting game data in alphabet_games/" + gameId);
+
+        db.collection("alphabet_games").document(gameId)
+                .set(gameData)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "✓ Alphabet game created successfully: " + gameId);
+
+                    // Now set the active_game in the trip document
+                    Log.d(TAG, "Setting active_game in trips/" + tripCode + " to: " + gameId);
+                    db.collection("trips").document(tripCode).update("active_game", gameId)
+                            .addOnSuccessListener(aVoid2 -> {
+                                Log.d(TAG, "✓ Successfully set active_game in trip document.");
+
+                                // Launch the game for the player who started it
+                                runOnUiThread(() -> {
+                                    Log.d(TAG, "Launching AlphabetGame for starter player");
+                                    joinAlphabetGame(gameId);
+                                });
+                            })
+                            .addOnFailureListener(e -> {
+                                Log.e(TAG, "✗ Failed to set active_game in trip document.", e);
+                                runOnUiThread(() -> {
+                                    Toast.makeText(this, "Error starting game. Please try again.", Toast.LENGTH_SHORT).show();
+                                    alphabetGameButton.setEnabled(true);
+                                    alphabetGameButton.setAlpha(1.0f);
+                                    isGameStarting = false;
+                                });
+                            });
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "✗ Failed to create Alphabet game", e);
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "Error starting game. Please try again.", Toast.LENGTH_SHORT).show();
+                        alphabetGameButton.setEnabled(true);
+                        alphabetGameButton.setAlpha(1.0f);
+                        isGameStarting = false;
+                    });
+                });
     }
 
     /**
@@ -223,11 +337,23 @@ public class TripMenuActivity extends AppCompatActivity {
 
                         if (snapshot.contains("active_game") && snapshot.getString("active_game") != null) {
                             String gameId = snapshot.getString("active_game");
-                            // If a game is active and we aren't already starting it, join it.
-                            if (!isGameStarting) {
+                            Log.d(TAG, "Active game detected: " + gameId);
+
+                            // Check if this is an Alphabet game (starts with ALPHABET_)
+                            if (gameId.startsWith("ALPHABET_") && !isGameStarting) {
+                                Log.d(TAG, "✓ Detected Alphabet game: " + gameId);
                                 isGameStarting = true; // Set the flag so we only do this once
-                                Log.d(TAG, "Detected active game: " + gameId + ". Joining now.");
+                                Log.d(TAG, "Joining Alphabet game now...");
+                                joinAlphabetGame(gameId);
+                            }
+                            // Check if this is an I Spy game
+                            else if (!gameId.startsWith("ALPHABET_") && !isGameStarting) {
+                                Log.d(TAG, "✓ Detected I Spy game: " + gameId);
+                                isGameStarting = true; // Set the flag so we only do this once
+                                Log.d(TAG, "Joining I Spy game now...");
                                 joinISpyGame(gameId);
+                            } else {
+                                Log.d(TAG, "Already processing game or not Alphabet/I Spy: " + gameId);
                             }
                         }
 
@@ -238,6 +364,66 @@ public class TripMenuActivity extends AppCompatActivity {
                     }
                 });
     }
+
+    /**
+     * Joins an existing Alphabet game
+     */
+    private void joinAlphabetGame(String gameId) {
+        Log.d(TAG, "=== JOIN ALPHABET GAME ===");
+        Log.d(TAG, "joinAlphabetGame called with gameId: " + gameId);
+
+        // Don't let the driver join
+        if (currentUserId.equals(driverId)) {
+            Log.d(TAG, "Driver cannot join games");
+            disableGamesForDriver();
+            isGameStarting = false;
+            return;
+        }
+
+        // Check if game exists before launching
+        db.collection("alphabet_games").document(gameId).get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        Log.d(TAG, "✓ Game exists in alphabet_games/" + gameId);
+                        Log.d(TAG, "Game data: " + snapshot.getData());
+
+                        runOnUiThread(() -> {
+                            Log.d(TAG, "Launching AlphabetGame activity");
+
+                            // Launch the AlphabetGame activity
+                            Intent intent = new Intent(TripMenuActivity.this, AlphabetGame.class);
+                            intent.putExtra("game_id", gameId);
+                            intent.putExtra("trip_code", tripCode);
+                            intent.putExtra("user_id", currentUserId);
+                            intent.putExtra("username", currentUsername);
+                            startActivity(intent);
+
+                            // Reset the button state
+                            alphabetGameButton.setEnabled(true);
+                            alphabetGameButton.setAlpha(1.0f);
+                            isGameStarting = false;
+                        });
+                    } else {
+                        Log.e(TAG, "✗ Game does not exist in alphabet_games/" + gameId);
+                        runOnUiThread(() -> {
+                            Toast.makeText(this, "Game not found", Toast.LENGTH_SHORT).show();
+                            alphabetGameButton.setEnabled(true);
+                            alphabetGameButton.setAlpha(1.0f);
+                            isGameStarting = false;
+                        });
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "✗ Error checking game existence", e);
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "Error joining game", Toast.LENGTH_SHORT).show();
+                        alphabetGameButton.setEnabled(true);
+                        alphabetGameButton.setAlpha(1.0f);
+                        isGameStarting = false;
+                    });
+                });
+    }
+
 
     /**
      * Initializes the ViewModel with a specific Game ID and observes it
@@ -312,7 +498,7 @@ public class TripMenuActivity extends AppCompatActivity {
     }
 
     /**
-     * Generates a random 10-character string.
+     * Generates a random 10-character string for I Spy game.
      * @return the generated gameID for the ISpy game
      */
     private String generateISpyGameCode() {
@@ -320,6 +506,19 @@ public class TripMenuActivity extends AppCompatActivity {
         StringBuilder code = new StringBuilder();
         Random random = new Random();
         for (int i = 0; i < 10; i++) {
+            code.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return code.toString();
+    }
+
+    /**
+     * Generates a random 6-character string for Alphabet game.
+     */
+    private String generateGameCode() {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        StringBuilder code = new StringBuilder();
+        Random random = new Random();
+        for (int i = 0; i < 6; i++) {
             code.append(chars.charAt(random.nextInt(chars.length())));
         }
         return code.toString();
@@ -446,6 +645,10 @@ public class TripMenuActivity extends AppCompatActivity {
         if(iSpyGameButton != null){
             iSpyGameButton.setEnabled(true);
             iSpyGameButton.setAlpha(1.0f);
+        }
+        if(alphabetGameButton != null) {
+            alphabetGameButton.setEnabled(true);
+            alphabetGameButton.setAlpha(1.0f);
         }
     }
 

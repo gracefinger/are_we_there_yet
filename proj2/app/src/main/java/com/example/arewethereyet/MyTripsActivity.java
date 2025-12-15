@@ -15,15 +15,45 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * MyTripsActivity displays a list of trips that the current user is a member of.
+ * Users can view their active and completed trips and navigate to trip details.
+ */
 public class MyTripsActivity extends AppCompatActivity {
 
+    /**
+     * RecyclerView for displaying the list of trips.
+     */
     private RecyclerView tripsRecyclerView;
+
+    /**
+     * Adapter for managing trip data and binding it to RecyclerView items.
+     */
     private MyTripsAdapter adapter;
+
+    /**
+     * List of Trip objects representing the user's trips.
+     */
     private List<Trip> tripList;
 
+    /**
+     * Firebase Firestore instance for database operations.
+     */
     private FirebaseFirestore db;
+
+    /**
+     * Current user's unique identifier from Firebase Authentication.
+     */
     private String currentUserId;
 
+    /**
+     * Called when the activity is first created.
+     * Initializes the UI components, sets up the RecyclerView, and loads the user's trips.
+     *
+     * @param savedInstanceState If the activity is being re-initialized after previously
+     *                           being shut down then this Bundle contains the data it most
+     *                           recently supplied.
+     */
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -42,6 +72,11 @@ public class MyTripsActivity extends AppCompatActivity {
         loadUserTrips();
     }
 
+    /**
+     * Loads the current user's trips from Firebase Firestore.
+     * Queries the trips collection for documents where the user's ID is in the members array.
+     * Populates the tripList with Trip objects created from the query results.
+     */
     private void loadUserTrips() {
         db.collection("trips")
                 .whereArrayContains("members", currentUserId)
@@ -67,6 +102,15 @@ public class MyTripsActivity extends AppCompatActivity {
                 );
     }
 
+    /**
+     * Called when an activity started from this activity returns a result.
+     * Handles the result from TripMenuActivity to update trip status when a trip is completed.
+     *
+     * @param requestCode The integer request code originally supplied to startActivityForResult(),
+     *                    allowing identification of who this result came from.
+     * @param resultCode The integer result code returned by the child activity through its setResult().
+     * @param data An Intent, which can return result data to the caller.
+     */
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);

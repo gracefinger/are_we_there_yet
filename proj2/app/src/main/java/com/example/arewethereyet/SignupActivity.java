@@ -21,14 +21,61 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * SignupActivity handles user registration for the application.
+ * Users can create a new account with a username, email, and password.
+ * Successful registration creates both Firebase Authentication and Firestore user documents.
+ */
 public class SignupActivity extends AppCompatActivity {
 
-    private EditText usernameEditText, emailEditText, passwordEditText, confirmPasswordEditText;
+    /**
+     * EditText for entering the desired username.
+     */
+    private EditText usernameEditText;
+
+    /**
+     * EditText for entering the user's email address.
+     */
+    private EditText emailEditText;
+
+    /**
+     * EditText for entering the desired password.
+     */
+    private EditText passwordEditText;
+
+    /**
+     * EditText for confirming the password by re-entering it.
+     */
+    private EditText confirmPasswordEditText;
+
+    /**
+     * Button that triggers the signup process when clicked.
+     */
     private Button signupButton;
+
+    /**
+     * TextView that provides a link to the LoginActivity for existing users.
+     */
     private TextView loginLink;
+
+    /**
+     * Firebase Authentication instance for user creation and authentication.
+     */
     private FirebaseAuth mAuth;
+
+    /**
+     * Firebase Firestore instance for storing user profile information.
+     */
     private FirebaseFirestore db;
 
+    /**
+     * Called when the activity is first created.
+     * Initializes the UI components, sets up Firebase instances, and configures event listeners.
+     *
+     * @param savedInstanceState If the activity is being re-initialized after previously
+     *                           being shut down then this Bundle contains the data it most
+     *                           recently supplied.
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
