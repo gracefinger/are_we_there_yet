@@ -24,6 +24,13 @@ public class LeaderboardActivity extends AppCompatActivity {
     private FirebaseFirestore db;
     private String tripCode;
 
+    /**
+     * Called when the activity is created.
+     * Initializes the RecyclerView, adapter, and Firestore instance,
+     * retrieves the trip code from the intent, and loads the trip leaderboard.
+     *
+     * @param savedInstanceState previously saved state, if any
+     */
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -42,6 +49,11 @@ public class LeaderboardActivity extends AppCompatActivity {
         loadLeaderboard();
     }
 
+    /**
+     * Loads the leaderboard for the current trip.
+     * Retrieves trip scores from Firestore, resolves user IDs to usernames,
+     * sorts users by score in descending order, and updates the RecyclerView.
+     */
     private void loadLeaderboard() {
         db.collection("trips").document(tripCode)
                 .get()

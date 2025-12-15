@@ -14,6 +14,13 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Activity that displays the global leaderboard.
+ *
+ * This leaderboard shows all users ranked by their global score,
+ * retrieved from Firebase Firestore. The data is displayed using
+ * a RecyclerView and sorted in descending order by score.
+ */
 public class GlobalLeaderboardActivity extends AppCompatActivity {
 
     private RecyclerView leaderboardRecycler;
@@ -22,6 +29,13 @@ public class GlobalLeaderboardActivity extends AppCompatActivity {
 
     private FirebaseFirestore db;
 
+    /**
+     * Called when the activity is first created.
+     * Initializes the RecyclerView, adapter, and database,
+     * then loads the global leaderboard data.
+     *
+     * @param savedInstanceState previously saved state, if any
+     */
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -40,6 +54,11 @@ public class GlobalLeaderboardActivity extends AppCompatActivity {
         loadGlobalLeaderboard();
     }
 
+    /**
+     * Loads all users from Firestore and builds the global leaderboard.
+     * User scores are retrieved, converted to integers, sorted in
+     * descending order, and displayed in the RecyclerView.
+     */
     private void loadGlobalLeaderboard() {
         db.collection("users")
                 .get()

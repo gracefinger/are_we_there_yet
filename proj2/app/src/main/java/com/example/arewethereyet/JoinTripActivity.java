@@ -23,6 +23,13 @@ public class JoinTripActivity extends AppCompatActivity {
     private Button joinTripButton;
     private FirebaseFirestore db;
 
+    /**
+     * Called when the activity is created.
+     * Initializes the UI, applies edge-to-edge window insets,
+     * and sets up the join trip button listener.
+     *
+     * @param savedInstanceState previously saved state, if any
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -42,6 +49,11 @@ public class JoinTripActivity extends AppCompatActivity {
         joinTripButton.setOnClickListener(v -> joinTrip());
     }
 
+    /**
+     * Handles the logic for joining a trip.
+     * Validates the trip code, checks user authentication,
+     * verifies that the trip exists, and adds the user to the trip.
+     */
     private void joinTrip() {
         String tripCode = tripCodeEditText.getText().toString().trim();
         if (tripCode.isEmpty()) {
@@ -67,6 +79,12 @@ public class JoinTripActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Checks whether a trip with the given code exists in Firestore.
+     *
+     * @param tripCode the trip code to check
+     * @param callback callback used to return the result
+     */
     private void checkTripExists(String tripCode, TripExistsCallback callback) {
         db.collection("trips").document(tripCode).get()
                 .addOnSuccessListener(documentSnapshot -> callback.onCheckComplete(documentSnapshot.exists()))
@@ -76,6 +94,14 @@ public class JoinTripActivity extends AppCompatActivity {
                 });
     }
 
+    /**
+     * Adds the current user to the specified trip.
+     * Updates the trip's member list and initializes the user's trip score,
+     * then updates the user's record with the joined trip.
+     *
+     * @param tripCode the trip code
+     * @param userId   the user's unique ID
+     */
     private void addUserToTrip(String tripCode, String userId) {
         db.collection("trips").document(tripCode)
                 .update("members", FieldValue.arrayUnion(userId),
@@ -96,7 +122,15 @@ public class JoinTripActivity extends AppCompatActivity {
                 );
     }
 
+    /**
+     * Callback interface used to return whether a trip exists.
+     */
     private interface TripExistsCallback {
+        /**
+         * Called when the trip existence check is complete.
+         *
+         * @param exists true if the trip exists, false otherwise
+         */
         void onCheckComplete(boolean exists);
     }
 }
