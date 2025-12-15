@@ -29,7 +29,6 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,7 +37,6 @@ import java.util.Map;
 public class AlphabetGame extends AppCompatActivity {
 
     private TextView currentLetterText, currentGuessText, lengthText;
-    private TextView topWordsLabel, firstPlaceText, secondPlaceText, thirdPlaceText;
     private EditText wordInput;
     private Button submitButton;
     private ProgressBar roundProgressBar;
@@ -59,7 +57,6 @@ public class AlphabetGame extends AppCompatActivity {
 
     private final int ROUND_INTERVAL = 15000;
     private final int PROGRESS_UPDATE_INTERVAL = 100;
-    private final int ROUND_RESULT_DELAY = 3000; // 3 seconds to show results
     private Handler handler = new Handler();
     private Runnable progressRunnable;
     private long roundStartTime;
@@ -87,7 +84,6 @@ public class AlphabetGame extends AppCompatActivity {
             finish();
             return;
         }
-
         // Setup back button handler
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -112,26 +108,36 @@ public class AlphabetGame extends AppCompatActivity {
             }
         });
 
-        // Debug logging
+        // Add this after getting intent extras:
         Log.d("AlphabetGame", "=== ALPHABET GAME STARTING ===");
         Log.d("AlphabetGame", "game_id from intent: " + gameId);
         Log.d("AlphabetGame", "trip_code from intent: " + tripCode);
         Log.d("AlphabetGame", "user_id from intent: " + currentUserId);
         Log.d("AlphabetGame", "username from intent: " + currentUsername);
 
-        // Initialize UI elements
+// Check if we have all required data
+        if (gameId == null) {
+            Log.e("AlphabetGame", "✗ game_id is NULL!");
+            Toast.makeText(this, "Error: Missing game ID", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
+        if (tripCode == null) {
+            Log.e("AlphabetGame", "✗ trip_code is NULL!");
+            Toast.makeText(this, "Error: Missing trip code", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
+        Log.d("AlphabetGame", "✓ All required data present");
+
         currentLetterText = findViewById(R.id.currentLetterText);
         currentGuessText = findViewById(R.id.currentGuessText);
         lengthText = findViewById(R.id.lengthText);
         wordInput = findViewById(R.id.wordInput);
         submitButton = findViewById(R.id.submitButton);
         roundProgressBar = findViewById(R.id.roundProgressBar);
-
-        // Initialize top words display
-        topWordsLabel = findViewById(R.id.topWordsLabel);
-        firstPlaceText = findViewById(R.id.firstPlaceText);
-        secondPlaceText = findViewById(R.id.secondPlaceText);
-        thirdPlaceText = findViewById(R.id.thirdPlaceText);
 
         loadDictionary();
         loadTripScore();
@@ -200,7 +206,6 @@ public class AlphabetGame extends AppCompatActivity {
                         updateLongestWordDisplay();
                         updateLengthDisplay(0);
                         wordInput.setText("");
-                        hideTopWords(); // Hide top words at start of new round
 
                         // Update UI
                         currentLetterText.setText(String.valueOf(currentLetter));
@@ -305,143 +310,69 @@ public class AlphabetGame extends AppCompatActivity {
 
         DocumentReference gameRef = db.collection("alphabet_games").document(gameId);
 
-        // Save round result first
+        // Save round result
         saveRoundResult(longestWord, roundNumber, () -> {
-            // Get and show top words
-            getTopWordsForRound(roundNumber, topWords -> {
-                runOnUiThread(() -> {
-                    // Display top words
-                    showTopWords(topWords);
+            determineRoundWinner(roundNumber, winnerWords -> {
+                String winningWord = longestWord.isEmpty() ? "None" : longestWord;
+                Toast.makeText(AlphabetGame.this, "Round " + roundNumber + " over! Longest word: " + winningWord, Toast.LENGTH_LONG).show();
 
-                    String winningWord = longestWord.isEmpty() ? "None" : longestWord;
-                    Toast.makeText(AlphabetGame.this, "Round " + roundNumber + " over!", Toast.LENGTH_LONG).show();
+                if (roundNumber >= TOTAL_ROUNDS) {
+                    isFinishing = true;
+                    // Mark game as inactive
+                    gameRef.update("isActive", false)
+                            .addOnSuccessListener(aVoid -> {
+                                // Clear active_game from trip document
+                                db.collection("trips").document(tripCode).update("active_game", null)
+                                        .addOnSuccessListener(aVoid2 -> gameOver())
+                                        .addOnFailureListener(e -> gameOver());
+                            })
+                            .addOnFailureListener(e -> gameOver());
+                } else {
+                    // Get next letter
+                    gameRef.get().addOnSuccessListener(snapshot -> {
+                        if (snapshot.exists()) {
+                            String lettersUsed = snapshot.getString("lettersUsed");
+                            if (lettersUsed == null) lettersUsed = "";
 
-                    // Disable input during results display
-                    submitButton.setEnabled(false);
-                    wordInput.setEnabled(false);
+                            // Create list of all letters and remove used ones
+                            List<Character> allLetters = new ArrayList<>(Arrays.asList(
+                                    'A','B','C','D','E','F','G','H','I','J','K','L','M',
+                                    'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'
+                            ));
 
-                    // Wait 3 seconds before proceeding
-                    handler.postDelayed(() -> {
-                        if (roundNumber >= TOTAL_ROUNDS) {
-                            // Final round
-                            isFinishing = true;
-                            gameRef.update("isActive", false)
-                                    .addOnSuccessListener(aVoid -> {
-                                        db.collection("trips").document(tripCode).update("active_game", null)
-                                                .addOnSuccessListener(aVoid2 -> gameOver())
-                                                .addOnFailureListener(e -> gameOver());
-                                    })
-                                    .addOnFailureListener(e -> gameOver());
-                        } else {
-                            // Update game state for next round
-                            updateGameStateForNextRound(gameRef);
+                            // Remove used letters
+                            for (char used : lettersUsed.toCharArray()) {
+                                allLetters.remove(Character.valueOf(used));
+                            }
+
+                            if (!allLetters.isEmpty()) {
+                                Collections.shuffle(allLetters);
+                                char nextLetter = allLetters.get(0);
+
+                                int nextRound = roundNumber + 1;
+                                String updatedLettersUsed = lettersUsed + nextLetter;
+
+                                // Update game state in Firestore
+                                Map<String, Object> updates = new HashMap<>();
+                                updates.put("currentLetter", String.valueOf(nextLetter));
+                                updates.put("currentRound", nextRound);
+                                updates.put("lettersUsed", updatedLettersUsed);
+                                updates.put("lastUpdated", FieldValue.serverTimestamp());
+
+                                gameRef.update(updates).addOnSuccessListener(aVoid -> {
+                                    // Round will restart via the snapshot listener
+                                    Log.d("AlphabetGame", "Round " + roundNumber + " ended, moving to round " + nextRound);
+                                }).addOnFailureListener(e -> {
+                                    Toast.makeText(this, "Failed to update game state", Toast.LENGTH_LONG).show();
+                                });
+                            } else {
+                                Toast.makeText(this, "No more letters available!", Toast.LENGTH_LONG).show();
+                                gameOver();
+                            }
                         }
-                    }, ROUND_RESULT_DELAY);
-                });
+                    });
+                }
             });
-        });
-    }
-
-    private void updateGameStateForNextRound(DocumentReference gameRef) {
-        gameRef.get().addOnSuccessListener(snapshot -> {
-            if (snapshot.exists()) {
-                String lettersUsed = snapshot.getString("lettersUsed");
-                if (lettersUsed == null) lettersUsed = "";
-
-                // Get next letter
-                List<Character> allLetters = new ArrayList<>(Arrays.asList(
-                        'A','B','C','D','E','F','G','H','I','J','K','L','M',
-                        'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'
-                ));
-
-                for (char used : lettersUsed.toCharArray()) {
-                    allLetters.remove(Character.valueOf(used));
-                }
-
-                if (!allLetters.isEmpty()) {
-                    Collections.shuffle(allLetters);
-                    char nextLetter = allLetters.get(0);
-                    int nextRound = roundNumber + 1;
-
-                    // Update Firestore
-                    Map<String, Object> updates = new HashMap<>();
-                    updates.put("currentLetter", String.valueOf(nextLetter));
-                    updates.put("currentRound", nextRound);
-                    updates.put("lettersUsed", lettersUsed + nextLetter);
-                    updates.put("lastUpdated", FieldValue.serverTimestamp());
-
-                    gameRef.update(updates).addOnSuccessListener(aVoid -> {
-                        Log.d("AlphabetGame", "Game state updated for round " + nextRound);
-                        // The listener will handle the rest
-                    }).addOnFailureListener(e -> {
-                        Log.e("AlphabetGame", "Failed to update: " + e.getMessage());
-                        // Still re-enable input
-                        runOnUiThread(() -> {
-                            submitButton.setEnabled(true);
-                            wordInput.setEnabled(true);
-                        });
-                    });
-                } else {
-                    gameOver();
-                }
-            }
-        });
-    }
-
-    private void prepareNextRound(DocumentReference gameRef) {
-        // Get next letter
-        gameRef.get().addOnSuccessListener(snapshot -> {
-            if (snapshot.exists()) {
-                String lettersUsed = snapshot.getString("lettersUsed");
-                if (lettersUsed == null) lettersUsed = "";
-
-                // Create list of all letters and remove used ones
-                List<Character> allLetters = new ArrayList<>(Arrays.asList(
-                        'A','B','C','D','E','F','G','H','I','J','K','L','M',
-                        'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'
-                ));
-
-                // Remove used letters
-                for (char used : lettersUsed.toCharArray()) {
-                    allLetters.remove(Character.valueOf(used));
-                }
-
-                if (!allLetters.isEmpty()) {
-                    Collections.shuffle(allLetters);
-                    char nextLetter = allLetters.get(0);
-
-                    int nextRound = roundNumber + 1;
-                    String updatedLettersUsed = lettersUsed + nextLetter;
-
-                    // Update game state in Firestore
-                    Map<String, Object> updates = new HashMap<>();
-                    updates.put("currentLetter", String.valueOf(nextLetter));
-                    updates.put("currentRound", nextRound);
-                    updates.put("lettersUsed", updatedLettersUsed);
-                    updates.put("lastUpdated", FieldValue.serverTimestamp());
-
-                    gameRef.update(updates).addOnSuccessListener(aVoid -> {
-                        Log.d("AlphabetGame", "Round " + roundNumber + " ended, moving to round " + nextRound);
-
-                        // Re-enable input for next round
-                        runOnUiThread(() -> {
-                            submitButton.setEnabled(true);
-                            wordInput.setEnabled(true);
-                            wordInput.requestFocus();
-                        });
-                    }).addOnFailureListener(e -> {
-                        Toast.makeText(this, "Failed to update game state", Toast.LENGTH_LONG).show();
-                        // Still re-enable input
-                        runOnUiThread(() -> {
-                            submitButton.setEnabled(true);
-                            wordInput.setEnabled(true);
-                        });
-                    });
-                } else {
-                    Toast.makeText(this, "No more letters available!", Toast.LENGTH_LONG).show();
-                    gameOver();
-                }
-            }
         });
     }
 
@@ -477,91 +408,42 @@ public class AlphabetGame extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(this, "ERROR: could not save round result", Toast.LENGTH_LONG).show());
     }
 
-    private void getTopWordsForRound(int round, OnTopWordsListener listener) {
+    private void determineRoundWinner(int round, OnWinnerDeterminedListener listener) {
         db.collection("alphabet_guesses")
                 .whereEqualTo("gameId", gameId)
                 .whereEqualTo("round", round)
                 .get()
                 .addOnSuccessListener(snapshot -> {
-                    List<WordScore> wordScores = new ArrayList<>();
+                    int bestLength = -1;
+                    Timestamp bestTime = null;
+                    HashSet<String> winners = new HashSet<>();
 
-                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                    for (DocumentSnapshot doc : snapshot) {
                         String word = doc.getString("guess");
-                        String playerName = doc.getString("playerName");
+                        if (word == null) continue;
+                        int len = word.length();
+                        Timestamp t = doc.getTimestamp("timestamp");
+                        if (t == null) t = Timestamp.now();
 
-                        if (word != null && playerName != null) {
-                            wordScores.add(new WordScore(word, playerName, word.length()));
+                        if (len > bestLength) {
+                            bestLength = len;
+                            bestTime = t;
+                            winners.clear();
+                            winners.add(doc.getString("player"));
+                        } else if (len == bestLength) {
+                            winners.add(doc.getString("player"));
                         }
                     }
 
-                    // Sort by word length (descending)
-                    Collections.sort(wordScores, new Comparator<WordScore>() {
-                        @Override
-                        public int compare(WordScore ws1, WordScore ws2) {
-                            return Integer.compare(ws2.length, ws1.length);
-                        }
-                    });
-
-                    // Take top 3 (or fewer if less than 3)
-                    List<WordScore> topWords = new ArrayList<>();
-                    int count = Math.min(3, wordScores.size());
-                    for (int i = 0; i < count; i++) {
-                        topWords.add(wordScores.get(i));
+                    // Update scores
+                    for (String uid : winners) {
+                        AlphabetGame.addPointsToTrip(tripCode, uid, 3);
+                        if (uid.equals(currentUserId)) score += 3;
                     }
 
-                    listener.onTopWordsReady(topWords);
+                    listener.onWinnerDetermined(snapshot.isEmpty() ? new HashSet<>() : winners);
                 })
-                .addOnFailureListener(e -> {
-                    Log.e("AlphabetGame", "Error getting top words: " + e.getMessage());
-                    listener.onTopWordsReady(new ArrayList<>());
-                });
-    }
-
-    private void showTopWords(List<WordScore> topWords) {
-        runOnUiThread(() -> {
-            // Reset all text views
-            topWordsLabel.setVisibility(View.VISIBLE);
-            firstPlaceText.setVisibility(View.VISIBLE);
-            secondPlaceText.setVisibility(View.VISIBLE);
-            thirdPlaceText.setVisibility(View.VISIBLE);
-
-            // Set default text
-            firstPlaceText.setText("1. ---");
-            secondPlaceText.setText("2. ---");
-            thirdPlaceText.setText("3. ---");
-
-            // Fill with actual data
-            if (topWords.size() > 0) {
-                firstPlaceText.setText("1. " + topWords.get(0).word + " - " + topWords.get(0).player);
-            }
-            if (topWords.size() > 1) {
-                secondPlaceText.setText("2. " + topWords.get(1).word + " - " + topWords.get(1).player);
-            }
-            if (topWords.size() > 2) {
-                thirdPlaceText.setText("3. " + topWords.get(2).word + " - " + topWords.get(2).player);
-            }
-
-            // Hide empty places
-            if (topWords.size() < 3) {
-                thirdPlaceText.setVisibility(View.GONE);
-            }
-            if (topWords.size() < 2) {
-                secondPlaceText.setVisibility(View.GONE);
-            }
-            if (topWords.size() < 1) {
-                topWordsLabel.setVisibility(View.GONE);
-                firstPlaceText.setVisibility(View.GONE);
-            }
-        });
-    }
-
-    private void hideTopWords() {
-        runOnUiThread(() -> {
-            topWordsLabel.setVisibility(View.GONE);
-            firstPlaceText.setVisibility(View.GONE);
-            secondPlaceText.setVisibility(View.GONE);
-            thirdPlaceText.setVisibility(View.GONE);
-        });
+                .addOnFailureListener(e -> listener.onWinnerDetermined(new HashSet<>()));
     }
 
     private void gameOver() {
@@ -580,15 +462,15 @@ public class AlphabetGame extends AppCompatActivity {
                     Log.e("AlphabetGame", "✗ Failed to clear active_game", e);
                 });
 
-        // Wait 3 seconds to show final results, then return to menu
-        handler.postDelayed(() -> {
+        // Add delay before returning to trip menu
+        new Handler().postDelayed(() -> {
             // Go back to TripMenuActivity
             Intent intent = new Intent(AlphabetGame.this, TripMenuActivity.class);
             intent.putExtra("tripCode", tripCode);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(intent);
             finish(); // Close current activity
-        }, ROUND_RESULT_DELAY);
+        }, 2000);
     }
 
     @Override
@@ -618,20 +500,5 @@ public class AlphabetGame extends AppCompatActivity {
         void onWinnerDetermined(HashSet<String> winnerWords);
     }
 
-    interface OnTopWordsListener {
-        void onTopWordsReady(List<WordScore> topWords);
-    }
 
-    // Helper class
-    class WordScore {
-        String word;
-        String player;
-        int length;
-
-        WordScore(String word, String player, int length) {
-            this.word = word;
-            this.player = player;
-            this.length = length;
-        }
-    }
 }
