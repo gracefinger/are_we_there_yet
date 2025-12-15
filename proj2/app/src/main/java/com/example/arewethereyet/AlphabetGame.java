@@ -305,40 +305,86 @@ public class AlphabetGame extends AppCompatActivity {
 
         DocumentReference gameRef = db.collection("alphabet_games").document(gameId);
 
-        // Save round result
+        // Save round result first
         saveRoundResult(longestWord, roundNumber, () -> {
-            // Get and display top words for this round
+            // Get and show top words
             getTopWordsForRound(roundNumber, topWords -> {
-                // Display top words
-                showTopWords(topWords);
+                runOnUiThread(() -> {
+                    // Display top words
+                    showTopWords(topWords);
 
-                String winningWord = longestWord.isEmpty() ? "None" : longestWord;
-                Toast.makeText(AlphabetGame.this, "Round " + roundNumber + " over! Longest word: " + winningWord, Toast.LENGTH_LONG).show();
+                    String winningWord = longestWord.isEmpty() ? "None" : longestWord;
+                    Toast.makeText(AlphabetGame.this, "Round " + roundNumber + " over!", Toast.LENGTH_LONG).show();
 
-                // Disable input during results display
-                submitButton.setEnabled(false);
-                wordInput.setEnabled(false);
+                    // Disable input during results display
+                    submitButton.setEnabled(false);
+                    wordInput.setEnabled(false);
 
-                // Wait 3 seconds before proceeding
-                handler.postDelayed(() -> {
-                    if (roundNumber >= TOTAL_ROUNDS) {
-                        // Final round - end game after delay
-                        isFinishing = true;
-                        // Mark game as inactive
-                        gameRef.update("isActive", false)
-                                .addOnSuccessListener(aVoid -> {
-                                    // Clear active_game from trip document
-                                    db.collection("trips").document(tripCode).update("active_game", null)
-                                            .addOnSuccessListener(aVoid2 -> gameOver())
-                                            .addOnFailureListener(e -> gameOver());
-                                })
-                                .addOnFailureListener(e -> gameOver());
-                    } else {
-                        // Prepare for next round
-                        prepareNextRound(gameRef);
-                    }
-                }, ROUND_RESULT_DELAY);
+                    // Wait 3 seconds before proceeding
+                    handler.postDelayed(() -> {
+                        if (roundNumber >= TOTAL_ROUNDS) {
+                            // Final round
+                            isFinishing = true;
+                            gameRef.update("isActive", false)
+                                    .addOnSuccessListener(aVoid -> {
+                                        db.collection("trips").document(tripCode).update("active_game", null)
+                                                .addOnSuccessListener(aVoid2 -> gameOver())
+                                                .addOnFailureListener(e -> gameOver());
+                                    })
+                                    .addOnFailureListener(e -> gameOver());
+                        } else {
+                            // Update game state for next round
+                            updateGameStateForNextRound(gameRef);
+                        }
+                    }, ROUND_RESULT_DELAY);
+                });
             });
+        });
+    }
+
+    private void updateGameStateForNextRound(DocumentReference gameRef) {
+        gameRef.get().addOnSuccessListener(snapshot -> {
+            if (snapshot.exists()) {
+                String lettersUsed = snapshot.getString("lettersUsed");
+                if (lettersUsed == null) lettersUsed = "";
+
+                // Get next letter
+                List<Character> allLetters = new ArrayList<>(Arrays.asList(
+                        'A','B','C','D','E','F','G','H','I','J','K','L','M',
+                        'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'
+                ));
+
+                for (char used : lettersUsed.toCharArray()) {
+                    allLetters.remove(Character.valueOf(used));
+                }
+
+                if (!allLetters.isEmpty()) {
+                    Collections.shuffle(allLetters);
+                    char nextLetter = allLetters.get(0);
+                    int nextRound = roundNumber + 1;
+
+                    // Update Firestore
+                    Map<String, Object> updates = new HashMap<>();
+                    updates.put("currentLetter", String.valueOf(nextLetter));
+                    updates.put("currentRound", nextRound);
+                    updates.put("lettersUsed", lettersUsed + nextLetter);
+                    updates.put("lastUpdated", FieldValue.serverTimestamp());
+
+                    gameRef.update(updates).addOnSuccessListener(aVoid -> {
+                        Log.d("AlphabetGame", "Game state updated for round " + nextRound);
+                        // The listener will handle the rest
+                    }).addOnFailureListener(e -> {
+                        Log.e("AlphabetGame", "Failed to update: " + e.getMessage());
+                        // Still re-enable input
+                        runOnUiThread(() -> {
+                            submitButton.setEnabled(true);
+                            wordInput.setEnabled(true);
+                        });
+                    });
+                } else {
+                    gameOver();
+                }
+            }
         });
     }
 
