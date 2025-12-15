@@ -24,6 +24,13 @@ public class MainActivity extends AppCompatActivity {
     private Button loginButton, signUpButton;
     private TextView appTitle;
 
+    /**
+     * Called when the activity is created.
+     * Initializes the main screen UI, applies edge-to-edge layout handling,
+     * and sets up navigation to the login and signup activities.
+     *
+     * @param savedInstanceState previously saved state, if any
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

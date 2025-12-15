@@ -22,6 +22,13 @@ public class HomeActivity extends AppCompatActivity {
     private DrawerLayout drawerLayout;
     private NavigationView navigationView;
 
+    /**
+     * Called when the activity is created.
+     * Initializes the home screen UI, sets up navigation buttons,
+     * configures the navigation drawer, and handles logout behavior.
+     *
+     * @param savedInstanceState previously saved state, if any
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -69,7 +76,7 @@ public class HomeActivity extends AppCompatActivity {
 //            if (id == R.id.nav_profile) {
 //                Toast.makeText(this, "Profile clicked", Toast.LENGTH_SHORT).show();
 //            } else
-                if (id == R.id.nav_logout) {
+            if (id == R.id.nav_logout) {
                 FirebaseAuth.getInstance().signOut();
                 Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
                 Intent intent = new Intent(HomeActivity.this, MainActivity.class);

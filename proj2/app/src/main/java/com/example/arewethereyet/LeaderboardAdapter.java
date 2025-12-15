@@ -14,10 +14,22 @@ public class LeaderboardAdapter extends RecyclerView.Adapter<LeaderboardAdapter.
 
     private List<UserScore> scores;
 
+    /**
+     * Constructs a LeaderboardAdapter with the provided list of user scores.
+     *
+     * @param scores list of UserScore objects to display
+     */
     public LeaderboardAdapter(List<UserScore> scores) {
         this.scores = scores;
     }
 
+    /**
+     * Creates a new ViewHolder for leaderboard items.
+     *
+     * @param parent the parent ViewGroup
+     * @param viewType view type identifier
+     * @return a new ScoreViewHolder instance
+     */
     @NonNull
     @Override
     public ScoreViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -26,6 +38,14 @@ public class LeaderboardAdapter extends RecyclerView.Adapter<LeaderboardAdapter.
         return new ScoreViewHolder(view);
     }
 
+    /**
+     * Binds leaderboard data to the ViewHolder at the given position.
+     * Displays the user's rank, username, and score, and applies
+     * special background colors for the top three ranks.
+     *
+     * @param holder the ViewHolder to bind data to
+     * @param position position in the list
+     */
     @Override
     public void onBindViewHolder(@NonNull ScoreViewHolder holder, int position) {
         UserScore userScore = scores.get(position);
@@ -48,6 +68,11 @@ public class LeaderboardAdapter extends RecyclerView.Adapter<LeaderboardAdapter.
         }
     }
 
+    /**
+     * Returns the total number of leaderboard items.
+     *
+     * @return number of items in the leaderboard
+     */
     @Override
     public int getItemCount() {
         return scores.size();
@@ -56,6 +81,11 @@ public class LeaderboardAdapter extends RecyclerView.Adapter<LeaderboardAdapter.
     static class ScoreViewHolder extends RecyclerView.ViewHolder {
         TextView rankText, usernameText, scoreText;
 
+        /**
+         * ViewHolder that holds references to leaderboard item views.
+         *
+         * @param itemView the item view
+         */
         public ScoreViewHolder(@NonNull View itemView) {
             super(itemView);
             rankText = itemView.findViewById(R.id.rankText);

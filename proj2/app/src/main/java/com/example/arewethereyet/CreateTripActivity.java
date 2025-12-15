@@ -18,6 +18,18 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
+/**
+ * Activity that allows a logged-in user to create a new trip.
+ *
+ * This activity:
+ * - Generates a random 6-character trip code
+ * - Allows the user to enter a trip name
+ * - Saves the trip data to Firebase Firestore
+ * - Sets the creator as the trip leader and first member
+ * - Initializes trip scores and metadata
+ *
+ * After a successful trip creation, the user is taken to TripMenuActivity.
+ */
 public class CreateTripActivity extends AppCompatActivity {
 
     private EditText tripNameEditText;
@@ -26,6 +38,13 @@ public class CreateTripActivity extends AppCompatActivity {
     private FirebaseFirestore db;
     private FirebaseUser currentUser;
 
+    /**
+     * Called when the activity is first created.
+     * Initializes Firebase, checks login status, generates a trip code,
+     * and sets up UI listeners.
+     *
+     * @param savedInstanceState previously saved state, if any
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -49,6 +68,11 @@ public class CreateTripActivity extends AppCompatActivity {
         createTripButton.setOnClickListener(v -> createTrip(tripCode));
     }
 
+    /**
+     * Generates a random 6-character alphanumeric trip code.
+     *
+     * @return generated trip code
+     */
     private String generateTripCode() {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         StringBuilder code = new StringBuilder();
@@ -59,6 +83,13 @@ public class CreateTripActivity extends AppCompatActivity {
         return code.toString();
     }
 
+    /**
+     * Creates a new trip in Firestore using the provided trip code.
+     * Validates input, retrieves the user's username, and stores
+     * all trip-related data.
+     *
+     * @param tripCode unique identifier for the trip
+     */
     private void createTrip(String tripCode) {
         String tripName = tripNameEditText.getText().toString().trim();
         if (tripName.isEmpty()) {
@@ -101,6 +132,12 @@ public class CreateTripActivity extends AppCompatActivity {
                 });
     }
 
+    /**
+     * Opens the TripMenuActivity for the newly created trip.
+     *
+     * @param tripCode the trip code
+     * @param tripName the trip name
+     */
     private void openTripMenu(String tripCode, String tripName) {
         Intent intent = new Intent(this, TripMenuActivity.class);
         intent.putExtra("tripCode", tripCode);
