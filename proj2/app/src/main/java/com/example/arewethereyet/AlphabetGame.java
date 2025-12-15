@@ -29,6 +29,7 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -37,6 +38,7 @@ import java.util.Map;
 public class AlphabetGame extends AppCompatActivity {
 
     private TextView currentLetterText, currentGuessText, lengthText;
+    private TextView topWordsLabel, firstPlaceText, secondPlaceText, thirdPlaceText;
     private EditText wordInput;
     private Button submitButton;
     private ProgressBar roundProgressBar;
@@ -84,6 +86,7 @@ public class AlphabetGame extends AppCompatActivity {
             finish();
             return;
         }
+
         // Setup back button handler
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -108,36 +111,26 @@ public class AlphabetGame extends AppCompatActivity {
             }
         });
 
-        // Add this after getting intent extras:
+        // Debug logging
         Log.d("AlphabetGame", "=== ALPHABET GAME STARTING ===");
         Log.d("AlphabetGame", "game_id from intent: " + gameId);
         Log.d("AlphabetGame", "trip_code from intent: " + tripCode);
         Log.d("AlphabetGame", "user_id from intent: " + currentUserId);
         Log.d("AlphabetGame", "username from intent: " + currentUsername);
 
-// Check if we have all required data
-        if (gameId == null) {
-            Log.e("AlphabetGame", "✗ game_id is NULL!");
-            Toast.makeText(this, "Error: Missing game ID", Toast.LENGTH_LONG).show();
-            finish();
-            return;
-        }
-
-        if (tripCode == null) {
-            Log.e("AlphabetGame", "✗ trip_code is NULL!");
-            Toast.makeText(this, "Error: Missing trip code", Toast.LENGTH_LONG).show();
-            finish();
-            return;
-        }
-
-        Log.d("AlphabetGame", "✓ All required data present");
-
+        // Initialize UI elements
         currentLetterText = findViewById(R.id.currentLetterText);
         currentGuessText = findViewById(R.id.currentGuessText);
         lengthText = findViewById(R.id.lengthText);
         wordInput = findViewById(R.id.wordInput);
         submitButton = findViewById(R.id.submitButton);
         roundProgressBar = findViewById(R.id.roundProgressBar);
+
+        // Initialize top words display
+        topWordsLabel = findViewById(R.id.topWordsLabel);
+        firstPlaceText = findViewById(R.id.firstPlaceText);
+        secondPlaceText = findViewById(R.id.secondPlaceText);
+        thirdPlaceText = findViewById(R.id.thirdPlaceText);
 
         loadDictionary();
         loadTripScore();
@@ -206,6 +199,7 @@ public class AlphabetGame extends AppCompatActivity {
                         updateLongestWordDisplay();
                         updateLengthDisplay(0);
                         wordInput.setText("");
+                        hideTopWords(); // Hide top words at start of new round
 
                         // Update UI
                         currentLetterText.setText(String.valueOf(currentLetter));
@@ -312,7 +306,11 @@ public class AlphabetGame extends AppCompatActivity {
 
         // Save round result
         saveRoundResult(longestWord, roundNumber, () -> {
-            determineRoundWinner(roundNumber, winnerWords -> {
+            // Get and display top words for this round
+            getTopWordsForRound(roundNumber, topWords -> {
+                // Display top words
+                showTopWords(topWords);
+
                 String winningWord = longestWord.isEmpty() ? "None" : longestWord;
                 Toast.makeText(AlphabetGame.this, "Round " + roundNumber + " over! Longest word: " + winningWord, Toast.LENGTH_LONG).show();
 
@@ -408,42 +406,91 @@ public class AlphabetGame extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(this, "ERROR: could not save round result", Toast.LENGTH_LONG).show());
     }
 
-    private void determineRoundWinner(int round, OnWinnerDeterminedListener listener) {
+    private void getTopWordsForRound(int round, OnTopWordsListener listener) {
         db.collection("alphabet_guesses")
                 .whereEqualTo("gameId", gameId)
                 .whereEqualTo("round", round)
                 .get()
                 .addOnSuccessListener(snapshot -> {
-                    int bestLength = -1;
-                    Timestamp bestTime = null;
-                    HashSet<String> winners = new HashSet<>();
+                    List<WordScore> wordScores = new ArrayList<>();
 
-                    for (DocumentSnapshot doc : snapshot) {
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
                         String word = doc.getString("guess");
-                        if (word == null) continue;
-                        int len = word.length();
-                        Timestamp t = doc.getTimestamp("timestamp");
-                        if (t == null) t = Timestamp.now();
+                        String playerName = doc.getString("playerName");
 
-                        if (len > bestLength) {
-                            bestLength = len;
-                            bestTime = t;
-                            winners.clear();
-                            winners.add(doc.getString("player"));
-                        } else if (len == bestLength) {
-                            winners.add(doc.getString("player"));
+                        if (word != null && playerName != null) {
+                            wordScores.add(new WordScore(word, playerName, word.length()));
                         }
                     }
 
-                    // Update scores
-                    for (String uid : winners) {
-                        AlphabetGame.addPointsToTrip(tripCode, uid, 3);
-                        if (uid.equals(currentUserId)) score += 3;
+                    // Sort by word length (descending)
+                    Collections.sort(wordScores, new Comparator<WordScore>() {
+                        @Override
+                        public int compare(WordScore ws1, WordScore ws2) {
+                            return Integer.compare(ws2.length, ws1.length);
+                        }
+                    });
+
+                    // Take top 3 (or fewer if less than 3)
+                    List<WordScore> topWords = new ArrayList<>();
+                    int count = Math.min(3, wordScores.size());
+                    for (int i = 0; i < count; i++) {
+                        topWords.add(wordScores.get(i));
                     }
 
-                    listener.onWinnerDetermined(snapshot.isEmpty() ? new HashSet<>() : winners);
+                    listener.onTopWordsReady(topWords);
                 })
-                .addOnFailureListener(e -> listener.onWinnerDetermined(new HashSet<>()));
+                .addOnFailureListener(e -> {
+                    Log.e("AlphabetGame", "Error getting top words: " + e.getMessage());
+                    listener.onTopWordsReady(new ArrayList<>());
+                });
+    }
+
+    private void showTopWords(List<WordScore> topWords) {
+        runOnUiThread(() -> {
+            // Reset all text views
+            topWordsLabel.setVisibility(View.VISIBLE);
+            firstPlaceText.setVisibility(View.VISIBLE);
+            secondPlaceText.setVisibility(View.VISIBLE);
+            thirdPlaceText.setVisibility(View.VISIBLE);
+
+            // Set default text
+            firstPlaceText.setText("1. ---");
+            secondPlaceText.setText("2. ---");
+            thirdPlaceText.setText("3. ---");
+
+            // Fill with actual data
+            if (topWords.size() > 0) {
+                firstPlaceText.setText("1. " + topWords.get(0).word + " - " + topWords.get(0).player);
+            }
+            if (topWords.size() > 1) {
+                secondPlaceText.setText("2. " + topWords.get(1).word + " - " + topWords.get(1).player);
+            }
+            if (topWords.size() > 2) {
+                thirdPlaceText.setText("3. " + topWords.get(2).word + " - " + topWords.get(2).player);
+            }
+
+            // Hide empty places
+            if (topWords.size() < 3) {
+                thirdPlaceText.setVisibility(View.GONE);
+            }
+            if (topWords.size() < 2) {
+                secondPlaceText.setVisibility(View.GONE);
+            }
+            if (topWords.size() < 1) {
+                topWordsLabel.setVisibility(View.GONE);
+                firstPlaceText.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private void hideTopWords() {
+        runOnUiThread(() -> {
+            topWordsLabel.setVisibility(View.GONE);
+            firstPlaceText.setVisibility(View.GONE);
+            secondPlaceText.setVisibility(View.GONE);
+            thirdPlaceText.setVisibility(View.GONE);
+        });
     }
 
     private void gameOver() {
@@ -498,5 +545,22 @@ public class AlphabetGame extends AppCompatActivity {
 
     interface OnWinnerDeterminedListener {
         void onWinnerDetermined(HashSet<String> winnerWords);
+    }
+
+    interface OnTopWordsListener {
+        void onTopWordsReady(List<WordScore> topWords);
+    }
+
+    // Helper class
+    class WordScore {
+        String word;
+        String player;
+        int length;
+
+        WordScore(String word, String player, int length) {
+            this.word = word;
+            this.player = player;
+            this.length = length;
+        }
     }
 }
